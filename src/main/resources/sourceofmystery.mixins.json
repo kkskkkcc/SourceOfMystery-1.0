@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "sourceofmystery.refmap.json",
   "mixins": [
+    "GalathSpawnMixin",
     "LevelTimeMixin",
     "ServerLevelTimeMixin",
     "ServerPlayerTimeMixin",
@@ -14,9 +15,14 @@
     "NaturalSpawnerTimeMixin",
     "MobTimeMixin",
     "ServerTimeMagicMixin",
-    "ServerLevelTimeAccess"
+    "ServerLevelTimeAccess",
+    "PrimarySwordHitMixin",
+    "ArmorPushImmunityMixin",
+    "ExplosionKnockbackMixin",
+    "ArmorFireImmunityMixin"
   ],
   "client": [
+    "EyeLibTargetMixin",
     "ClientLevelTimeMixin",
     "ParticleTimeMixin",
     "PostChainAccess",

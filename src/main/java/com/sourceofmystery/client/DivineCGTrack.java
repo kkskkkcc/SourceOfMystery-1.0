@@ -40,7 +40,13 @@ final class DivineCGTrack {
     }
     /** Sound cue at story time t; empty when the track has none. */
     record Cue(float time,String sound,float volume){}
-    static java.util.List<Cue> cues(){return cues;}
+    private static final java.util.List<Cue> FALLBACK=java.util.List.of(
+            new Cue(4,"void",.6f), new Cue(5,"water",.8f),new Cue(5.6f,"wood",.8f),
+            new Cue(6.2f,"fire",.8f),new Cue(6.8f,"earth",.8f),new Cue(7.4f,"metal",.8f),
+            new Cue(8,"trial",.8f),new Cue(9.54f,"breakthrough",.8f),new Cue(10,"stairs",.72f),
+            new Cue(12,"approach",.6f),new Cue(22.1f,"touch",.68f),new Cue(24.1f,"bestowal",.9f),
+            new Cue(24.7f,"armor",.7f),new Cue(32.7f,"throne",.8f),new Cue(33.58f,"avatar",.85f));
+    static java.util.List<Cue> cues(){return cues.isEmpty()?FALLBACK:cues;}
     static Sample body(float t){return body==null?null:body.sample(t);}
     static Sample camera(float t){return camera==null?null:camera.sample(t);}
     static final class Sample {

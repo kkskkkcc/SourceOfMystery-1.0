@@ -1,0 +1,11 @@
+{
+  "loader": "forge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "sourceofmystery:models/item/divine_punishment_dao_scabbard.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sourceofmystery:item/divine_punishment_dao"
+  }
+}

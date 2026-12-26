@@ -8,14 +8,13 @@ import org.joml.Vector3f;
  * Solves the first-person arms and knife from one row of clip channels (tools/tang_dao/rig.py).
  *
  * <p>Space: the vanilla hand pass, camera at the origin looking down -Z. The arms are the
- * vanilla arm model at native size. The knuckles face the edge, so the forearm lies in the
- * blade/edge plane: {@code forearm = sin(dev) * blade + cos(dev) * edge}. The arm's flat side
- * faces the blade's flat and its fist centre sits on the authored hand point, so the knife
- * always moves with the arm. Channels are authored right-handed; {@link #mirror} flips them.
+ * vanilla arm model at native size. Authored forearm directions control the pose around the
+ * grip, and the blade frame controls the roll of the fist. Older clips derive the direction
+ * from their grip angle alone. Channels are authored right-handed; {@link #mirror} flips them.
  */
 final class TangDaoRig {
     static final int HAND = 0, BLADE = 3, EDGE = 6, DEV = 9, OFF_HAND = 10, OFF_FROM = 13, OFF_ROLL = 16,
-            REACH = 17, ALONG = 18, TRAVEL = 19, DROP = 20;
+            REACH = 17, ALONG = 18, TRAVEL = 19, DROP = 20, HAND_OFFSET = 21, FOREARM = 24;
     /** Fist centre below the arm pivot, in blocks (arm model pixels / 16). */
     static final float FIST = 8 / 16f;
 
@@ -38,11 +37,15 @@ final class TangDaoRig {
     private TangDaoRig() {}
 
     static void mirror(float[] v) {
-        for (int c : new int[]{HAND, BLADE, EDGE, OFF_HAND, OFF_FROM}) v[c] = -v[c];
+        for (int c : new int[]{HAND, BLADE, EDGE, OFF_HAND, OFF_FROM, HAND_OFFSET, FOREARM}) v[c] = -v[c];
     }
 
     private static Vector3f vec(float[] v, int c) {
         return new Vector3f(v[c], v[c + 1], v[c + 2]);
+    }
+
+    static Vector3f mainHandOffset(float[] v) {
+        return vec(v, HAND_OFFSET);
     }
 
     /** Edge, blade and flat directions of the knife. */
@@ -64,11 +67,22 @@ final class TangDaoRig {
         Matrix3f frame = bladeFrame(v, new Matrix3f());
         Vector3f edge = frame.getColumn(0, new Vector3f());
         Vector3f blade = frame.getColumn(1, new Vector3f());
-        Vector3f x = frame.getColumn(2, new Vector3f()).negate();
+        Vector3f flat = frame.getColumn(2, new Vector3f());
         float dev = v[DEV] * Mth.DEG_TO_RAD;
-        Vector3f forearm = blade.mul(Mth.sin(dev)).add(edge.mul(Mth.cos(dev)));
+        Vector3f forearm = vec(v, FOREARM);
+        if (forearm.lengthSquared() < 1.0e-6f) {
+            forearm.set(blade).mul(Mth.sin(dev)).fma(Mth.cos(dev), edge);
+        }
+        forearm.normalize();
+        // Use the gripped blade to roll the arm without dragging its axis through the camera.
+        Vector3f x = flat.negate();
+        x.fma(-x.dot(forearm), forearm);
+        if (x.lengthSquared() < 1.0e-6f) x.set(edge).fma(-edge.dot(forearm), forearm);
+        x.normalize();
         out.rotation.setColumn(0, x).setColumn(1, forearm).setColumn(2, new Vector3f(x).cross(forearm));
-        place(v[HAND], v[HAND + 1], v[HAND + 2], side, out);
+        // The prop stays on its own anchor while the main hand is resting or reaching.
+        Vector3f fist = vec(v, HAND).add(mainHandOffset(v));
+        place(fist.x, fist.y, fist.z, side, out);
     }
 
     /** Free arm: keyed fist, pulled onto {@code target} by the reach weight, pointing away from its origin. */

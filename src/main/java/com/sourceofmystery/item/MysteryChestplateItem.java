@@ -79,6 +79,13 @@ public class MysteryChestplateItem extends ArmorItem implements GeoItem {
     }
 
     @Override
+    public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level,
+            java.util.List<net.minecraft.network.chat.Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        GearTooltips.armor(getMaterial(), lines);
+        super.appendHoverText(stack,level,lines,flag);
+    }
+
+    @Override
     public boolean isDamageable(ItemStack stack) {
         return !unbreakable && super.isDamageable(stack);
     }

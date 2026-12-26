@@ -1,0 +1,9 @@
+{
+  "loader": "forge:obj",
+  "model": "sourceofmystery:models/item/dark_source_dao_crystal.obj",
+  "render_type": "minecraft:translucent",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": { "particle": "sourceofmystery:item/dark_source_dao" }
+}

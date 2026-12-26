@@ -2,19 +2,15 @@
 
 Hand-render space: camera at the origin, -Z forward, +Y up, units in blocks (the vanilla
 hand pass, FOV 70). Both arms are the vanilla arm model at its native size; nothing is
-stretched. Keys store where the main fist is, where the blade points and which way the edge
-faces; every frame solves the arm from them:
-
-  knuckles face the edge, so the forearm lies in the blade/edge plane:
-      forearm = sin(dev) * blade + cos(dev) * edge
-  dev 0 holds the blade square to the forearm, larger dev tips it out along the forearm.
-  The arm's flat side faces the blade's flat, and its fist centre sits on the hand point.
-
-The knife is drawn in the fist frame, so it always moves with the arm. Mirroring the x of
-every authored vector gives the left-handed version; the same formulas apply to both sides.
+stretched. Keys locate the grip and describe the blade's direction and edge. Keyed
+forearm directions keep the fist attached while the blade frame controls its roll.
+The main fist can offset from the grip when the other hand is holding the sheath.
+Older clips still compute their forearm from the grip angle in the blade/edge plane.
+Mirroring the authored vectors gives the left-handed version.
 
 Channels per key (right-handed view space):
-  hand[3] blade[3] edge[3] dev         main fist, blade direction, edge direction, grip angle
+  hand[3] blade[3] edge[3] dev         grip point, blade direction, edge direction, legacy grip angle
+  hand_offset[3] forearm[3]           main fist offset from grip, and shoulder-to-fist direction
   off_hand[3] off_from[3] off_roll     free fist and the point its arm comes from
   reach along travel drop              free hand onto scabbard/blade, scabbard slide and drop
 """
@@ -28,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'src/main/resources/assets/sourceofmystery'
 CLIPS = ASSETS / 'first_person/tang_dao.json'
 CHANNELS = (('hand', 3), ('blade', 3), ('edge', 3), ('dev', 1), ('off_hand', 3), ('off_from', 3),
-            ('off_roll', 1), ('reach', 1), ('along', 1), ('travel', 1), ('drop', 1))
+            ('off_roll', 1), ('reach', 1), ('along', 1), ('travel', 1), ('drop', 1), ('hand_offset', 3), ('forearm', 3))
 SLICE = {}
 _i = 0
 for _n, _w in CHANNELS:
@@ -68,10 +64,16 @@ class Rig:
         """Pivot and rotation (columns: arm x, y, z) of the main arm; side 1 right, -1 left."""
         e, b, f = self.blade_frame(v)
         d = math.radians(one(v, 'dev'))
-        a = math.sin(d) * b + math.cos(d) * e
-        x = -f
+        a = v[SLICE['forearm']]
+        if a @ a < 1e-6:
+            a = math.sin(d) * b + math.cos(d) * e
+        a = unit(a)
+        x = -f + (f @ a) * a
+        if x @ x < 1e-6:
+            x = e - (e @ a) * a
+        x = unit(x)
         rot = np.column_stack([x, a, np.cross(x, a)])
-        hand = np.asarray(v[SLICE['hand']], float)
+        hand = v[SLICE['hand']] + v[SLICE['hand_offset']]
         return hand - rot @ np.array([-side / 16, FIST, 0]), rot
 
     def blade(self, side, v):
@@ -102,7 +104,7 @@ class Rig:
 def mirror(v):
     """Left-handed channels: mirror x of every point and direction."""
     v = np.array(v, float)
-    for name in ('hand', 'blade', 'edge', 'off_hand', 'off_from'):
+    for name in ('hand', 'blade', 'edge', 'off_hand', 'off_from', 'hand_offset', 'forearm'):
         v[SLICE[name].start] *= -1
     return v
 
@@ -115,7 +117,7 @@ def load():
 def key_vector(key):
     out = []
     for name, n in CHANNELS:
-        value = key[name]
+        value = key.get(name, [0, 0, 0]) if name in ('hand_offset', 'forearm') else key[name]
         out += list(value) if n > 1 else [value]
     return np.array(out, float)
 
@@ -134,7 +136,9 @@ def sample(times, values, t):
     def tangent(j):
         if j == 0 or j == len(times) - 1:
             return np.zeros_like(values[j])
-        return (values[j + 1] - values[j - 1]) / (times[j + 1] - times[j - 1])
+        slope = (values[j + 1] - values[j - 1]) / (times[j + 1] - times[j - 1])
+        slope[SLICE['hand_offset']] = 0
+        return slope
     m0, m1 = tangent(i) * span, tangent(i + 1) * span
     h00 = 2 * u ** 3 - 3 * u ** 2 + 1; h10 = u ** 3 - 2 * u ** 2 + u
     h01 = -2 * u ** 3 + 3 * u ** 2; h11 = u ** 3 - u ** 2
@@ -146,16 +150,33 @@ class Player:
 
     def __init__(self, data, rig, name, side=1, start=None):
         self.clip = data['clips'][name]
-        self.times = np.array([k['t'] for k in self.clip['keys']], float)
-        self.values = [key_vector(k) for k in self.clip['keys']]
-        if start is not None:
-            self.values[0] = start
+        self.baked = 'frames' in self.clip
+        self.start = start
+        if self.baked:
+            self.values = [np.array(row) for row in self.clip['frames']]
+            self.times = np.arange(len(self.values)) / self.clip['frames_per_tick']
+        else:
+            self.times = np.array([k['t'] for k in self.clip['keys']], float)
+            self.values = [key_vector(k) for k in self.clip['keys']]
+            if start is not None:
+                self.values[0] = start
         if side < 0:
             self.values = [mirror(v) for v in self.values]
+            if self.start is not None:
+                self.start = mirror(self.start)
         self.rig, self.side = rig, side
 
     def vector(self, t):
-        return sample(self.times, self.values, t)
+        if not self.baked:
+            return sample(self.times, self.values, t)
+        frame = np.clip(t * self.clip['frames_per_tick'], 0, len(self.values) - 1)
+        i = int(frame)
+        result = self.values[i] + (self.values[min(i + 1, len(self.values) - 1)] - self.values[i]) * (frame - i)
+        if self.start is not None:
+            weight = np.clip(t / 2.5, 0, 1)
+            weight = weight * weight * (3 - 2 * weight)
+            result = result * weight + self.start * (1 - weight)
+        return result
 
     def frame(self, t):
         v = self.vector(t)

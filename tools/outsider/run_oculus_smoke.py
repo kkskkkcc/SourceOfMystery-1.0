@@ -22,11 +22,50 @@ def allowed(item):
     return result
 
 def main():
-    global OUT
-    parser=argparse.ArgumentParser();parser.add_argument('--heap-mb',type=int);parser.add_argument('--alchemy',action='store_true');parser.add_argument('--eastern',action='store_true');parser.add_argument('--time-magic',action='store_true');parser.add_argument('--weather',action='store_true');parser.add_argument('--meteor',action='store_true');parser.add_argument('--domains',action='store_true');parser.add_argument('--domain-visual',action='store_true');parser.add_argument('--environment',action='store_true');parser.add_argument('--environment-overwrite',action='store_true');parser.add_argument('--environment-visual',action='store_true');parser.add_argument('--clouds',action='store_true');parser.add_argument('--offering',action='store_true');parser.add_argument('--offering-display',action='store_true');parser.add_argument('--offering-lottery',action='store_true');parser.add_argument('--enchanter',action='store_true');parser.add_argument('--divine-halo',action='store_true');parser.add_argument('--divine-cg',action='store_true');parser.add_argument('--equipment',action='store_true');parser.add_argument('--satellites',action='store_true');parser.add_argument('--post-intro-flight',action='store_true');parser.add_argument('--vanilla',action='store_true');parser.add_argument('--axis',action='store_true');parser.add_argument('--capture-fps',type=int,default=30);parser.add_argument('--profile',action='store_true');parser.add_argument('--video',action='store_true');parser.add_argument('--label',default='current')
-    parser.add_argument('--tang-dao',action='store_true');args=parser.parse_args()
-    tang_dao_check=args.tang_dao
+    global OUT, INSTANCE, VERSION
+    parser=argparse.ArgumentParser();parser.add_argument('--heap-mb',type=int);parser.add_argument('--width',type=int,default=1280);parser.add_argument('--height',type=int,default=800);parser.add_argument('--alchemy',action='store_true');parser.add_argument('--combat-expansion',action='store_true');parser.add_argument('--armor-immunity',action='store_true');parser.add_argument('--weapon-visual',action='store_true');parser.add_argument('--eastern',action='store_true');parser.add_argument('--time-magic',action='store_true');parser.add_argument('--weather',action='store_true');parser.add_argument('--meteor',action='store_true');parser.add_argument('--domains',action='store_true');parser.add_argument('--domain-visual',action='store_true');parser.add_argument('--environment',action='store_true');parser.add_argument('--environment-overwrite',action='store_true');parser.add_argument('--environment-visual',action='store_true');parser.add_argument('--clouds',action='store_true');parser.add_argument('--offering',action='store_true');parser.add_argument('--offering-display',action='store_true');parser.add_argument('--offering-lottery',action='store_true');parser.add_argument('--enchanter',action='store_true');parser.add_argument('--divine-halo',action='store_true');parser.add_argument('--divine-cg',action='store_true');parser.add_argument('--equipment',action='store_true');parser.add_argument('--satellites',action='store_true');parser.add_argument('--post-intro-flight',action='store_true');parser.add_argument('--vanilla',action='store_true');parser.add_argument('--axis',action='store_true');parser.add_argument('--capture-fps',type=int,default=30);parser.add_argument('--profile',action='store_true');parser.add_argument('--video',action='store_true');parser.add_argument('--label',default='current')
+    parser.add_argument('--tang-dao', action='store_true')
+    parser.add_argument('--tang-dao-spirit', action='store_true', help='check the Emerald Tang Dao on Spirit Source Sword')
+    parser.add_argument('--tang-dao-dark', action='store_true', help='check the Blood Crystal Tang Dao on Dark Source Sword')
+    parser.add_argument('--tang-dao-dragon', action='store_true', help='check the Golden Dragon Tang Dao on Origin Dragon Sword')
+    parser.add_argument('--tang-dao-divine', action='store_true', help='check Black Lacquer Dao on Divine Punishment Sword')
+    parser.add_argument('--tang-dao-spa', action='store_true',
+                        help='copy Smooth Player Animations and its config into the isolated Tang Dao test')
+    parser.add_argument('--energy-gear',action='store_true')
+    parser.add_argument('--test-mods',type=Path,help='Existing isolated dependency directory for Forge test mods')
+    parser.add_argument('--eye-target', choices=['before','earlier','fixed','absent','pack'])
+    parser.add_argument('--eye-world',type=Path,help='Copy a local save into the isolated EyeLib pack test')
+    parser.add_argument('--gear-baseline',action='store_true')
+    parser.add_argument('--bake-icons',action='store_true')
+    parser.add_argument('--nether-travel',action='store_true')
+    parser.add_argument('--gear-perf',action='store_true')
+    parser.add_argument('--satellite-baseline',type=Path,help='Previous satellite smoke JAR for the same measurement fixture')
+    args=parser.parse_args()
+    if args.nether_travel:
+        args.eye_target='pack'
+        args.gear_perf=True
+    if args.gear_perf and not args.eye_target: args.eye_target='fixed'
+    if args.eye_world and args.eye_target!='pack':parser.error('--eye-world requires --eye-target pack')
+    if args.eye_target:
+        VERSION='拖入到pcl'
+        INSTANCE=MC/'versions'/VERSION
+        OUT=ROOT/'build/eyelib-compat'/args.label
+        if OUT.exists(): parser.error('Use a fresh label for each EyeLib run')
+        if args.gear_perf:
+            OUT=ROOT/'build/gear-perf'/args.label
+            if OUT.exists(): parser.error('Use a new performance test label')
+        args.vanilla=True
+    weapons=(args.tang_dao_spirit, args.tang_dao_dark, args.tang_dao_dragon, args.tang_dao_divine)
+    if (args.tang_dao_spa or any(weapons)) and not args.tang_dao:
+        parser.error('Tang Dao fixture options require --tang-dao')
+    if sum(weapons)>1:
+        parser.error('select one Tang Dao weapon per run')
     if args.equipment:parser.error('Rejected equipment fixture archived in drafts/equipment_gecko; it is not an active verification target.')
+    tang_dao_check=args.tang_dao
+    weapon_check=args.weapon_visual
+    item_visual_check=weapon_check or tang_dao_check or args.energy_gear or bool(args.eye_target)
+    immunity_check=args.armor_immunity
+    combat_check=args.combat_expansion
     alchemy_check=args.alchemy
     domain_check=args.domains or args.domain_visual
     weather_check=args.weather
@@ -48,6 +87,10 @@ def main():
     enchanter_check=args.enchanter
     if enchanter_check:OUT=ROOT/'build/enchanter-smoke'/args.label
     if alchemy_check:OUT=ROOT/'build/alchemy-table-smoke'/args.label
+    if combat_check:OUT=ROOT/'build/combat-expansion-smoke'/args.label
+    if immunity_check:OUT=ROOT/'build/armor-immunity-smoke'/args.label
+    if args.energy_gear:OUT=ROOT/'build/energy-gear'/args.label
+    if weapon_check:OUT=ROOT/'build/weapon-visual-smoke'/args.label
     if tang_dao_check:OUT=ROOT/'build/tang-dao-smoke'/args.label
     lottery_check=args.offering_lottery
     if lottery_check:OUT=ROOT/'build/offering-lottery-smoke'/args.label
@@ -57,18 +100,54 @@ def main():
     if args.post_intro_flight:OUT=ROOT/'build/post-intro-flight-smoke'/args.label
     OUT.mkdir(exist_ok=True,parents=True)
     for folder in ['mods','config','shaderpacks','saves']: (OUT/folder).mkdir(exist_ok=True)
-    for pattern in ['oculus-*.jar','embeddium-*.jar','geckolib-*.jar']:
-        source=next((INSTANCE/'mods').glob(pattern));shutil.copy2(source,OUT/'mods'/source.name)
+    patterns=['oculus-*.jar','embeddium-*.jar','geckolib-*.jar']
+    if args.eye_target:
+        patterns=['geckolib-*.jar']
+        if args.eye_target=='pack':
+            patterns=[]
+            for dep in (INSTANCE/'mods').glob('*.jar'):
+                if not dep.name.startswith('sourceofmystery-'):
+                    shutil.copy2(dep, OUT/'mods'/dep.name)
+        elif args.gear_perf:
+            patterns += ['embeddium-*.jar','*oculus-*.jar','eyelib-*.jar']
+        elif args.eye_target!='absent':
+            patterns.append('eyelib-*.jar')
+    for pattern in patterns:
+        source=next((args.test_mods or INSTANCE/'mods').glob(pattern));shutil.copy2(source,OUT/'mods'/source.name)
+    if args.tang_dao_spa:
+        spa = next((INSTANCE/'mods').glob('SmoothPlayerAnimations_Forge_*.jar'))
+        shutil.copy2(spa, OUT/'mods'/spa.name)
+        shutil.copy2(INSTANCE/'config/spa_packs.json', OUT/'config/spa_packs.json')
     artifact=ROOT/'build/reobfShaderCheckJar/output.jar'
-    if satellites_check:artifact=ROOT/'build/divine-satellites/sourceofmystery-satellites-check.jar'
+    if args.eye_target in ('before','earlier'):artifact=ROOT/'build/eyelib-compat'/(args.eye_target+'-check.jar')
     assert artifact.exists(),artifact
-    shutil.copy2(artifact,OUT/'mods/sourceofmystery-shader-check.jar')
+    if args.satellite_baseline:
+        assert satellites_check
+        import zipfile as jars
+        with jars.ZipFile(args.satellite_baseline) as base, jars.ZipFile(artifact) as probe, jars.ZipFile(OUT/'mods/sourceofmystery-shader-check.jar','w') as patched:
+            for entry in base.infolist():
+                src=probe if entry.filename.endswith('/DivineSatellitesSmokeCheck.class') else base
+                patched.writestr(entry,src.read(entry.filename))
+    elif args.bake_icons or args.gear_baseline:
+        # Use the original high resolution meshes, before the GUI overrides were introduced.
+        with zipfile.ZipFile(ROOT/'build/gear-perf/base-check.jar') as base, zipfile.ZipFile(artifact) as updated, zipfile.ZipFile(OUT/'mods/sourceofmystery-shader-check.jar','w') as baked:
+            for entry in base.infolist():
+                src = updated if entry.filename.endswith('/GearPerfCheck.class') else base
+                baked.writestr(entry,src.read(entry.filename))
+    else:shutil.copy2(artifact,OUT/'mods/sourceofmystery-shader-check.jar')
     pack='ComplementaryReimagined_r5.9.3.zip'
-    shutil.copy2(INSTANCE/'shaderpacks'/pack,OUT/'shaderpacks'/pack)
+    if not args.eye_target:shutil.copy2(INSTANCE/'shaderpacks'/pack,OUT/'shaderpacks'/pack)
     if args.clouds:(OUT/'shaderpacks'/(pack+'.txt')).write_text('CLOUD_SPEED_MULT=0\n')
     (OUT/'config/oculus.properties').write_text('enableShaders='+str(not args.vanilla).lower()+'\nshaderPack='+pack+'\nmaxShadowRenderDistance=12\n')
     (OUT/'options.txt').write_text('renderDistance:18\nsimulationDistance:5\nmaxFps:60\nenableVsync:false\nfov:0.5\npauseOnLostFocus:false\nhideMatchedNames:true\nguiScale:2\ntutorialStep:none\nsoundCategory_master:0.0\n')
-    if environment_check or lottery_check or enchanter_check or alchemy_check or tang_dao_check or halo_check or cg_check or equipment_check or satellites_check:
+    if satellites_check:
+        p=OUT/'options.txt'
+        # This detached camera points at the wearer. A local click would send
+        # an invalid self-attack during the automatic satellite scene.
+        p.write_text('version:3465\n' + p.read_text().replace('maxFps:60','maxFps:260') + 'key_key.attack:key.keyboard.unknown\n')
+    if args.nether_travel:
+        with (OUT/'options.txt').open('a') as options:options.write('renderDistance:5\nsimulationDistance:4\n')
+    if environment_check or lottery_check or enchanter_check or alchemy_check or combat_check or immunity_check or item_visual_check or halo_check or cg_check or equipment_check or satellites_check:
         with (OUT/'options.txt').open('a') as options:options.write('lang:zh_cn\n')
     if environment_check:
         with (OUT/'options.txt').open('a') as options:options.write('renderDistance:10\nsimulationDistance:3\n')
@@ -77,8 +156,11 @@ def main():
     if weather_check:
         with (OUT/'options.txt').open('a') as options:options.write('renderDistance:18\nsimulationDistance:3\n')
     world=OUT/'saves/shader-smoke'
+    if args.eye_world:
+        assert (args.eye_world/'level.dat').is_file()
+        shutil.copytree(args.eye_world,world,ignore=shutil.ignore_patterns('session.lock','*.lock'))
     if not (world/'level.dat').exists():
-        if environment_check or args.clouds or enchanter_check or alchemy_check or tang_dao_check or halo_check or cg_check or equipment_check or satellites_check:
+        if environment_check or args.clouds or enchanter_check or alchemy_check or combat_check or immunity_check or item_visual_check or halo_check or cg_check or equipment_check or satellites_check:
             # A new isolated all-air world gives real Y=-60 and Y=64 views
             # without terrain hiding the effect. Do not edit any user save.
             sys.path.insert(0,str(ROOT/'build/oculus-deps'));import nbtlib
@@ -94,6 +176,7 @@ def main():
                     nbtlib.Compound({'height':nbtlib.Int(height),'block':nbtlib.String(block)}) for height,block in
                     [(1,'minecraft:bedrock'),(120 if environment_check else 255,'minecraft:stone'),(7,'minecraft:dirt'),(1,'minecraft:grass_block')]])
             level['LevelName']=nbtlib.String('Isolated cloud regression');level['GameType']=nbtlib.Int(1)
+            if args.gear_perf: level['confirmedExperimentalSettings']=nbtlib.Byte(1)
             level.pop('Player',None);data.save(world/'level.dat')
         else:shutil.copytree(ROOT/'build/outsider-gametest/world',world,ignore=shutil.ignore_patterns('session.lock'),dirs_exist_ok=True)
     data=json.loads((INSTANCE/(VERSION+'.json')).read_text())
@@ -131,6 +214,11 @@ def main():
     if lottery_check:flag='offeringLotteryCheck'
     if enchanter_check:flag='enchanterCheck'
     if alchemy_check:flag='alchemyCheck'
+    if combat_check:flag='combatExpansionCheck'
+    if immunity_check:flag='armorImmunityCheck'
+    if args.energy_gear:flag='energyGearCheck'
+    if args.eye_target:flag='netherTravel' if args.nether_travel else 'gearPerf' if args.gear_perf else 'eyeTargetCheck'
+    if weapon_check:flag='weaponVisualCheck'
     if tang_dao_check:flag='tangDaoCheck'
     if halo_check:flag='divineHaloCheck'
     if cg_check:flag='divineCgCheck'
@@ -138,6 +226,13 @@ def main():
     if satellites_check:flag='divineSatellitesCheck'
     if environment_check:flag='easternRiteCheck' if eastern_check else 'staffTimeMagicCheck' if time_check else 'staffEnvironmentOverwriteCheck' if environment_overwrite else 'staffWeatherCheck' if weather_check else 'staffMeteorCheck' if meteor_check else 'staffDomainsCheck' if domain_check else 'staffEnvironmentVisualCheck' if args.environment_visual else 'staffEnvironmentCheck'
     command=[('-Xmx'+str(args.heap_mb)+'M') if args.heap_mb else ('-Xmx3G' if eastern_check else '-Xmx4G'),'-Dsourceofmystery.'+flag+'=true','-Dsourceofmystery.offeringCaptureFps='+str(args.capture_fps),'-Dsourceofmystery.offeringAxis='+str(args.axis).lower()]+arguments(data['arguments']['jvm'])+[data['mainClass']]+arguments(data['arguments']['game'])
+    if args.bake_icons:command.insert(0,'-Dsourceofmystery.bakeIcons=true')
+    if args.eye_world:command.insert(0,'-Dsourceofmystery.eyeWorld=true')
+    if args.eye_target in ('before','earlier'):command.insert(0,'-Dsourceofmystery.eyeExpectCrash=true')
+    if args.tang_dao_spirit:command.insert(0,'-Dsourceofmystery.tangDaoSpirit=true')
+    if args.tang_dao_dark:command.insert(0,'-Dsourceofmystery.tangDaoDark=true')
+    if args.tang_dao_dragon:command.insert(0,'-Dsourceofmystery.tangDaoDragon=true')
+    if args.tang_dao_divine:command.insert(0,'-Dsourceofmystery.tangDaoDivine=true')
     if domain_check:command.insert(0,'-Dsourceofmystery.domainVisualOnly='+str(args.domain_visual).lower())
     if args.profile:command.insert(0,'-XX:StartFlightRecording=filename='+str(OUT/'cinematic.jfr')+',settings=profile,dumponexit=true')
     if args.video:
@@ -145,21 +240,52 @@ def main():
         command[:0]=['-Dsourceofmystery.offeringMovie=true','-Dsourceofmystery.offeringFfmpeg='+imageio_ffmpeg.get_ffmpeg_exe()]
     if args.video and cg_check:
         command[:0]=['-Dsourceofmystery.divineCgMovie=true','-Dsourceofmystery.divineCgFfmpeg='+imageio_ffmpeg.get_ffmpeg_exe()]
-    command+=['--quickPlaySingleplayer','shader-smoke','--width','1280','--height','800']
+    command+=['--quickPlaySingleplayer','shader-smoke','--width',str(args.width),'--height',str(args.height)]
     argfile=OUT/'launch.args'
     argfile.write_text('\n'.join('"'+arg.replace('\\','/').replace('"','\\"')+'"' for arg in command),encoding='utf8')
     java=Path('C:/Program Files/Eclipse Adoptium/jdk-17.0.19.10-hotspot/bin/java.exe')
+    if args.eye_target:java=Path(os.environ['APPDATA'])/'.minecraft/runtime/java-runtime-delta/bin/java.exe'
     started=time.time()
     with (OUT/'launch.log').open('w',encoding='utf8') as log:
-        process=subprocess.run([str(java),'@'+str(argfile)],cwd=OUT,stdout=log,stderr=subprocess.STDOUT,timeout=1900 if environment_check else 180)
+        process=subprocess.run([str(java),'@'+str(argfile)],cwd=OUT,stdout=log,stderr=subprocess.STDOUT,timeout=1900 if environment_check else 360 if args.eye_target=="pack" or cg_check else 180)
     if process.returncode==0:
         log=(OUT/'launch.log').read_text(encoding='utf8',errors='replace')
+        if args.nether_travel:
+            assert 'NETHER_TRAVEL_OK' in log and 'AssertionError' not in log and 'A single server tick' not in log
+            print((OUT/'nether.json').read_text())
+            return 0
+        if args.gear_perf:
+            assert 'GEAR_PERF_OK' in log and 'AssertionError' not in log
+            print((OUT/'perf.json').read_text())
+            return 0
+        if args.eye_target:
+            assert 'EYE_TARGET_OK' in log and 'AssertionError' not in log
+            results=json.loads((OUT/'eye-target.json').read_text(encoding='utf8'))
+            assert results['master']==0 and results['forge']=='47.4.21'
+            if args.eye_world:assert results['live_guardian_ticks']>=60
+            if args.eye_target in ('before','earlier'):assert 'ExtraEntityUpdateData.java:77' in results['baseline']
+            elif args.eye_target=='absent':assert results['absent']
+            else:assert results['orb'] and results['living'] and results['reacquired'] and results['invalid_ticks']==60
+            print(results);return 0
         if tang_dao_check:
             assert 'TANG_DAO_OK' in log and 'AssertionError' not in log
             marker=next(line for line in log.splitlines() if 'TANG_DAO_OK' in line)
             expected_frames=int(marker.split('TANG_DAO_OK frames=',1)[1].split()[0])
             assert len(list((OUT/'screenshots').glob('*.png'))) == expected_frames
             print(marker);return 0
+        if args.energy_gear:
+            assert 'ENERGY_GEAR_OK' in log and 'AssertionError' not in log
+            assert len(list((OUT/'screenshots').glob('*.png')))==11
+            print((OUT/'energy-gear.json').read_text(encoding='utf8'));return 0
+        if weapon_check:
+            assert 'WEAPON_VISUAL_OK' in log and 'AssertionError' not in log
+            print((OUT/'weapon-visual-verification.json').read_text(encoding='utf8'));return 0
+        if immunity_check:
+            assert 'ARMOR_IMMUNITY_OK' in log and 'AssertionError' not in log
+            print((OUT/'armor-immunity-verification.json').read_text(encoding='utf8'));return 0
+        if combat_check:
+            assert 'COMBAT_EXPANSION_OK' in log and 'AssertionError' not in log
+            print((OUT/'combat-verification.json').read_text(encoding='utf8'));return 0
         if alchemy_check:
             assert 'ALCHEMY_SMOKE_OK' in log and 'AssertionError' not in log
             print((OUT/'alchemy-verification.json').read_text(encoding='utf8'));return 0
@@ -193,7 +319,7 @@ def main():
             assert 'DIVINE_CG_OK' in log and 'AssertionError' not in log
             import numpy as np
             from PIL import Image
-            for name in ['01c-earth-horizon','01d-earth-pullback','01e-orbit-entry','02-cosmos','03-player-close','04-five-stairs','05-climbing','06-facing-armor','07-touch','08-bestowed','09-inspect','10-throne']:
+            for name in ['03-earth', '04-edge', '05-entry', '06-orbit', '07-water', '08-wood', '09-fire', '10-earth', '11-metal', '12-trial', '13-core', '14-burst', '15-stairs', '16-climb', '17-armor', '18-touch', '19-light', '20-bestowed', '21-inspect', '22-look', '23-turn', '24-avatar', '25-apotheosis']:
                 pixels=np.asarray(Image.open(OUT/'screenshots'/(name+'.png')).convert('RGB'))
                 assert (pixels.max(2)>45).sum()>6000,'CG scene not visible: '+name
             print((OUT/'divine-cg-verification.json').read_text());return 0

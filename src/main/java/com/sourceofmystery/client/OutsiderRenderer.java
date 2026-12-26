@@ -355,7 +355,7 @@ public class OutsiderRenderer extends EntityRenderer<OutsiderEntity> {
             this.boneParents = boneParents;
             this.bonePositions = bonePositions;
             this.controls = controls;
-            for(String name:new String[]{"flight_idle","flight_move","descend","landing","grounded_idle","takeoff","dark_grasp","dark_silence","annihilation","offering_intro"}) {
+            for(String name:new String[]{"flight_idle","flight_move","descend","landing","grounded_idle","takeoff","dark_grasp","dark_silence","annihilation","offering_intro","spatial_sweep","void_blade"}) {
                 motions.put(name,OutsiderMotion.load(name,boneParents.length));
                 expressions.put(name,OutsiderExpressions.load(name));
             }

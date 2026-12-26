@@ -28,6 +28,7 @@ public final class MysteryConfig {
 
     // ==================== 胸甲卫星 ====================
     public static final ForgeConfigSpec.DoubleValue SATELLITE_RANGE;
+    public static final ForgeConfigSpec.DoubleValue SATELLITE_SPLASH_RADIUS;
     public static final SatelliteTier DARK_SOURCE_SATELLITE;
     public static final SatelliteTier ORIGIN_DRAGON_SATELLITE;
     public static final SatelliteTier DIVINE_BLESSING_SATELLITE;
@@ -100,13 +101,15 @@ public final class MysteryConfig {
                 .defineInRange("divinePunishmentStrikeDamage", 200.0, 0.0, Double.MAX_VALUE);
         DIVINE_PUNISHMENT_STRIKE_COST = common.comment("神威天罚每次召唤天雷消耗的神秘之能")
                 .defineInRange("divinePunishmentStrikeCost", 100L, 0L, Long.MAX_VALUE);
-        DIVINE_BLESSING_BLOCK_COST = common.comment("神威天佑每次完全抵挡一次伤害消耗的神秘之能")
+        DIVINE_BLESSING_BLOCK_COST = common.comment("神威天佑完全抵挡一次致死伤害消耗的神秘之能（0 关闭保命）")
                 .defineInRange("divineBlessingBlockCost", 1000L, 0L, Long.MAX_VALUE);
         common.pop();
 
         common.comment("胸甲卫星自动攻击 / Chestplate satellites").push("satellites");
         SATELLITE_RANGE = common.comment("卫星的索敌半径（格）")
                 .defineInRange("range", 20.0, 1.0, 128.0);
+        SATELLITE_SPLASH_RADIUS = common.comment("卫星每次命中对主目标周围敌对生物的溅射半径（格）；0为仅主目标")
+                .defineInRange("splashRadius", 3.0, 0.0, 32.0);
         DARK_SOURCE_SATELLITE = SatelliteTier.define(common, "dark_source", "暗源之甲：1 颗卫星", 10.0, 5, 10, 0L);
         ORIGIN_DRAGON_SATELLITE = SatelliteTier.define(common, "origin_dragon", "始源龙甲：2 颗卫星", 15.0, 5, 8, 0L);
         DIVINE_BLESSING_SATELLITE = SatelliteTier.define(common, "divine_blessing", "神威天佑：外环 5 颗卫星", 20.0, 8, 5, 10L);

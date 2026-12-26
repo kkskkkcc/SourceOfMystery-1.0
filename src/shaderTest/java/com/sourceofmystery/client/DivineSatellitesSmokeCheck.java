@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import java.util.ArrayList;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import java.nio.file.Files;
@@ -25,9 +28,36 @@ import java.util.concurrent.atomic.AtomicInteger;
 /** Silent real-server/client fixture. Hidden damage is measured on a live hostile mob. */
 @Mod.EventBusSubscriber(modid="sourceofmystery",value=Dist.CLIENT)
 public final class DivineSatellitesSmokeCheck {
-    private static int ticks,phase,time;private static volatile boolean ready,moving;
+    private static int ticks,phase,time,activeTicks;private static volatile boolean ready,moving;
     private static volatile float healthBefore,healthAfter;private static volatile boolean measured;
     private static Husk target;private static final JsonObject report=new JsonObject();
+    private static final ArrayList<Double> idle=new ArrayList<>(),combat=new ArrayList<>(),idleFrame=new ArrayList<>(),combatFrame=new ArrayList<>();
+    private static long mark,previous;
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void beforeStage(RenderLevelStageEvent e){
+        if(enabled()&&e.getStage()==RenderLevelStageEvent.Stage.AFTER_ENTITIES)mark=System.nanoTime();
+    }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void afterStage(RenderLevelStageEvent e){
+        if(!enabled()||e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
+        long now=System.nanoTime();
+        if(phase==2&&time>12){
+            idle.add((now-mark)/1e6);idleFrame.add((now-previous)/1e6);
+        }
+        if(phase==7&&time>5&&ClientSatelliteCache.busyMask!=0){
+            combat.add((now-mark)/1e6);combatFrame.add((now-previous)/1e6);
+        }
+        previous=now;
+    }
+    private static void measure(String key,ArrayList<Double> samples){
+        if(samples.isEmpty())throw new AssertionError("No samples for "+key);
+        samples.sort(null);
+        var stats=new JsonObject();
+        stats.addProperty("frames",samples.size());
+        stats.addProperty("median_ms",samples.get(samples.size()/2));
+        stats.addProperty("p95_ms",samples.get(samples.size()*95/100));
+        report.add(key,stats);
+    }
     private static boolean enabled(){return Boolean.getBoolean("sourceofmystery.divineSatellitesCheck");}
     @SubscribeEvent public static void server(TickEvent.ServerTickEvent event){
         if(!enabled()||event.phase!=TickEvent.Phase.END||!moving)return;
@@ -57,24 +87,29 @@ public final class DivineSatellitesSmokeCheck {
         }else if(phase==1&&ready&&time>65){
             if(alpha()<.99)throw new AssertionError("Idle models failed to appear: "+alpha());
             camera(new Vec3(5.5,202.3,6.8),new Vec3(0,201.0,0));phase=2;time=0;
-        }else if(phase==2&&time>24){
+        }else if(phase==2&&time>62){
+            if(DivineSatelliteRenderer.visibleLights(mc.player.getUUID())!=5)throw new AssertionError("Expected five lights");
             capture("01-idle-particles-and-stars");camera(new Vec3(3.5,201.8,4.1),new Vec3(0,201.15,0));phase=3;time=0;
         }else if(phase==3&&time>24){
             capture("02-idle-detail");camera(new Vec3(-3.5,201.8,-4.1),new Vec3(0,201.15,0));phase=14;time=0;
         }else if(phase==14&&time>24){
             capture("02b-opposite-view");camera(new Vec3(3.5,201.8,4.1),new Vec3(0,201.15,0));phase=15;time=0;
         }else if(phase==15&&time>20){
-            moving=true;phase=4;time=0;
+            camera(new Vec3(8,204,6),new Vec3(0,201,3));moving=true;phase=4;time=0;
         }else if(phase==4&&time>9){
             report.addProperty("during_fade_alpha",alpha());capture("03-moving-fade");phase=5;time=0;
         }else if(phase==5&&time>30){
             if(alpha()>.001)throw new AssertionError("Moving satellites visible: "+alpha());
             capture("04-moving-invisible");mc.getSingleplayerServer().execute(()->{
                 var level=mc.getSingleplayerServer().overworld();target=EntityType.HUSK.create(level);
-                target.setPos(0,200,4.5);target.setNoAi(true);target.setNoGravity(true);target.setSilent(true);
+                target.setPos(0,200,6.5);target.setNoAi(true);target.setNoGravity(true);target.setSilent(true);
                 target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(2000);target.setHealth(2000);level.addFreshEntity(target);
             });phase=6;time=0;
+        }else if(phase==6&&time<=35&&ClientSatelliteCache.busyMask!=0){
+            if(++activeTicks==5)capture("04b-launch");
+            if(activeTicks==19)capture("04c-orbit");
         }else if(phase==6&&time>35){
+            if(DivineSatelliteRenderer.activeFlight(mc.player.getUUID())!=ClientSatelliteCache.busyMask)throw new AssertionError("Flight positions differ from busy bits");
             if(ClientSatelliteCache.busyMask==0)throw new AssertionError("Original busy-mask sync failed");
             mc.getSingleplayerServer().execute(()->{healthBefore=target.getHealth();measured=true;});phase=7;time=0;
         }else if(phase==7&&measured&&time>45){
@@ -92,6 +127,7 @@ public final class DivineSatellitesSmokeCheck {
         }else if(phase==10&&time>38){
             camera(new Vec3(5,202.2,6),mc.player.position().add(0,1.1,0));phase=11;time=0;
         }else if(phase==11&&time>24){
+            if(DivineSatelliteRenderer.activeFlight(mc.player.getUUID())!=0||DivineSatelliteRenderer.visibleLights(mc.player.getUUID())!=5)throw new AssertionError("Missing returning light");
             capture("07-returned-to-ring");mc.getSingleplayerServer().execute(()->{
                 var p=mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);p.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
             });phase=12;time=0;
@@ -100,9 +136,11 @@ public final class DivineSatellitesSmokeCheck {
             float volume=mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER);if(volume!=0)throw new AssertionError("Test must be silent");
             report.addProperty("real_forge_server_and_client",true);report.addProperty("normal_speed_real_movement",true);
             report.addProperty("server_satellites_attack_while_inner_models_hidden",true);report.addProperty("legacy_busy_mask_received",true);
-            report.addProperty("exactly_five_outer_particles_restored",true);report.addProperty("busy_satellites_skip_idle_particles",true);report.addProperty("unequip_clears_visual_state",true);
+            report.addProperty("exactly_five_outer_lights_restored",true);report.addProperty("busy_satellites_skip_idle_particles",true);report.addProperty("unequip_clears_visual_state",true);
             report.addProperty("test_master_volume",volume);report.addProperty("inner_geckolib_models",2);
-            report.addProperty("outer_visual","original_five_color_particles");report.addProperty("opposite_camera_angle_captured",true);
+            measure("idle_stage",idle);measure("attack_stage",combat);
+            measure("idle_frame",idleFrame);measure("attack_frame",combatFrame);
+            report.addProperty("outer_visual","five_cinematic_jewels");report.addProperty("opposite_camera_angle_captured",true);
             try{Files.writeString(mc.gameDirectory.toPath().resolve("satellites-verification.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){throw new RuntimeException(e);}
             SourceOfMystery.LOGGER.info("DIVINE_SATELLITES_OK silent=true hidden_damage={}",healthBefore-healthAfter);phase=13;mc.stop();
         }

@@ -5,11 +5,11 @@ import net.minecraft.world.phys.Vec3;
 
 /** Seconds, stage-local metres and continuous poses, sampled at render frequency. */
 public final class DivineCGTimeline {
-    public static final float END=68.7f, EQUIP=24.7f, HOLD=32f;
+    public static final float END=125f, EQUIP=24.7f, HOLD=32f;
     public static final float SPACE_START=3.6f, ORBIT_START=8f, EARTH_RADIUS=92f;
     public static final Vec3 EARTH=v(-32,-106,-54);
-    private static final float[] REAL={0,8,14,18,23,35,40,47,51,59,65,68,68.35f,END};
-    private static final float[] STORY={0,4,8,10,12,18.5f,21,24.1f,25.5f,29.5f,32,35,35.35f,35.7f};
+    private static final float[] REAL={0f,8f,16f,36f,39.8f,42.2f,50f,55f,58f,59f,63.6f,70f,78f,82f,88f,94f,100f,105f,109f,117f,123f,124.65f,125f};
+    private static final float[] STORY={0f,4f,5f,8f,8.2f,8.3f,8.5f,9.1f,9.37f,9.56f,10f,12f,18.5f,21f,24.1f,25.5f,29.5f,31.15f,32f,34f,35f,35.35f,35.7f};
     public static float storyTime(float real){return remap(real,REAL,STORY);}
     public static float realTime(float story){return remap(story,STORY,REAL);}
     private static float remap(float t,float[] from,float[] to){

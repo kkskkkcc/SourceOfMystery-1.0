@@ -43,34 +43,16 @@
     "subtitle": "subtitles.sourceofmystery.dragon_soul.cleave",
     "sounds": [
       {
-        "name": "minecraft:entity/player/attack/strong1",
-        "pitch": 0.7,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/cleave0",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity/player/attack/strong2",
-        "pitch": 0.7,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/cleave1",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity/player/attack/strong3",
-        "pitch": 0.7,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/strong4",
-        "pitch": 0.7,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/strong5",
-        "pitch": 0.7,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/strong6",
-        "pitch": 0.7,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/cleave2",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -78,14 +60,16 @@
     "subtitle": "subtitles.sourceofmystery.dragon_soul.thrust",
     "sounds": [
       {
-        "name": "minecraft:item/trident/throw1",
-        "pitch": 1.25,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/thrust0",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:item/trident/throw2",
-        "pitch": 1.25,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/thrust1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sourceofmystery:resonance/dragon_soul/thrust2",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -93,39 +77,16 @@
     "subtitle": "subtitles.sourceofmystery.dragon_soul.slash",
     "sounds": [
       {
-        "name": "minecraft:entity/player/attack/sweep1",
-        "pitch": 0.85,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/slash0",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity/player/attack/sweep2",
-        "pitch": 0.85,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/slash1",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity/player/attack/sweep3",
-        "pitch": 0.85,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep4",
-        "pitch": 0.85,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep5",
-        "pitch": 0.85,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep6",
-        "pitch": 0.85,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep7",
-        "pitch": 0.85,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/dragon_soul/slash2",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -424,14 +385,8 @@
     "subtitle": "subtitles.sourceofmystery.divine_heavenly_dao.slam",
     "sounds": [
       {
-        "name": "minecraft:mob/warden/sonic_boom1",
-        "pitch": 0.6,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom2",
-        "pitch": 0.6,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/divine_heavenly_dao/slam",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -439,14 +394,8 @@
     "subtitle": "subtitles.sourceofmystery.divine_heavenly_dao.charge",
     "sounds": [
       {
-        "name": "minecraft:block/respawn_anchor/charge1",
-        "pitch": 0.6,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:block/respawn_anchor/charge2",
-        "pitch": 0.6,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/divine_heavenly_dao/charge",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -454,19 +403,8 @@
     "subtitle": "subtitles.sourceofmystery.divine_heavenly_dao.descend",
     "sounds": [
       {
-        "name": "minecraft:ambient/weather/thunder1",
-        "pitch": 0.5,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:ambient/weather/thunder2",
-        "pitch": 0.5,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:ambient/weather/thunder3",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/divine_heavenly_dao/descend",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -474,14 +412,8 @@
     "subtitle": "subtitles.sourceofmystery.divine_heavenly_dao.orb_charge",
     "sounds": [
       {
-        "name": "minecraft:block/beacon/ambient",
-        "pitch": 0.5,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:portal/portal",
-        "pitch": 0.5,
-        "volume": 0.8
+        "name": "sourceofmystery:resonance/divine_heavenly_dao/orb_charge",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -489,14 +421,8 @@
     "subtitle": "subtitles.sourceofmystery.divine_heavenly_dao.orb_explode",
     "sounds": [
       {
-        "name": "minecraft:mob/warden/sonic_boom1",
-        "pitch": 0.5,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:mob/warden/sonic_boom2",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/divine_heavenly_dao/orb_explode",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -678,34 +604,16 @@
     "subtitle": "subtitles.sourceofmystery.weeping_death_lord.swing",
     "sounds": [
       {
-        "name": "minecraft:entity/player/attack/sweep1",
-        "pitch": 0.45,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/swing0",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity/player/attack/sweep2",
-        "pitch": 0.45,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/swing1",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:entity/player/attack/sweep3",
-        "pitch": 0.45,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep4",
-        "pitch": 0.45,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep5",
-        "pitch": 0.45,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:entity/player/attack/sweep6",
-        "pitch": 0.45,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/swing2",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -713,24 +621,16 @@
     "subtitle": "subtitles.sourceofmystery.weeping_death_lord.quake",
     "sounds": [
       {
-        "name": "minecraft:random/explode1",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/quake0",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:random/explode2",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/quake1",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:random/explode3",
-        "pitch": 0.5,
-        "volume": 1.0
-      },
-      {
-        "name": "minecraft:random/explode4",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/quake2",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -793,19 +693,16 @@
     "subtitle": "subtitles.sourceofmystery.weeping_death_lord.shatter",
     "sounds": [
       {
-        "name": "minecraft:random/glass1",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/shatter0",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:random/glass2",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/shatter1",
+        "attenuation_distance": 16
       },
       {
-        "name": "minecraft:random/glass3",
-        "pitch": 0.5,
-        "volume": 1.0
+        "name": "sourceofmystery:resonance/weeping_death_lord/shatter2",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -919,10 +816,8 @@
     "subtitle": "subtitles.sourceofmystery.archmage.charge",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "pitch": 0.65,
-        "volume": 1
+        "name": "sourceofmystery:resonance/archmage/charge",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -961,10 +856,8 @@
     "subtitle": "subtitles.sourceofmystery.archmage.release",
     "sounds": [
       {
-        "name": "minecraft:entity.warden.sonic_boom",
-        "type": "event",
-        "pitch": 0.65,
-        "volume": 1
+        "name": "sourceofmystery:resonance/archmage/release",
+        "attenuation_distance": 16
       }
     ]
   },
@@ -1313,7 +1206,7 @@
     "sounds": [
       {
         "name": "sourceofmystery:divine_cg/ascent",
-        "stream": false
+        "stream": true
       }
     ]
   },
@@ -1385,7 +1278,7 @@
     "sounds": [
       {
         "name": "sourceofmystery:divine_cg/bestowal",
-        "stream": false
+        "stream": true
       }
     ]
   },
@@ -1412,7 +1305,7 @@
     "sounds": [
       {
         "name": "sourceofmystery:divine_cg/throne",
-        "stream": false
+        "stream": true
       }
     ]
   },
@@ -1420,10 +1313,8 @@
     "subtitle": "subtitles.sourceofmystery.staff.environment_shift",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "volume": 0.65,
-        "pitch": 1.1
+        "name": "sourceofmystery:resonance/staff/environment_shift/charge",
+        "attenuation_distance": 64
       }
     ]
   },
@@ -1431,53 +1322,46 @@
     "subtitle": "subtitles.sourceofmystery.staff.environment_shift",
     "sounds": [
       {
-        "name": "minecraft:block.end_portal.spawn",
-        "type": "event",
-        "volume": 0.65,
-        "pitch": 1.1
+        "name": "sourceofmystery:resonance/staff/environment_shift/release",
+        "attenuation_distance": 64
       }
     ]
   },
   "staff.domain_expansion.charge": {
+    "subtitle": "subtitles.sourceofmystery.staff.domain_expansion.charge",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.activate",
-        "type": "event",
-        "pitch": 0.65,
-        "volume": 0.7
+        "name": "sourceofmystery:resonance/staff/domain_expansion/charge",
+        "attenuation_distance": 64
       }
     ]
   },
   "staff.domain_expansion.release": {
+    "subtitle": "subtitles.sourceofmystery.staff.domain_expansion.release",
     "sounds": [
       {
-        "name": "minecraft:entity.evoker.prepare_summon",
-        "type": "event",
-        "pitch": 0.65,
-        "volume": 0.8
+        "name": "sourceofmystery:resonance/staff/domain_expansion/release",
+        "attenuation_distance": 64
       }
     ]
   },
   "staff.weather_control.charge": {
+    "subtitle": "subtitles.sourceofmystery.staff.weather",
     "sounds": [
       {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "pitch": 0.7
+        "name": "sourceofmystery:resonance/staff/weather_control/charge",
+        "attenuation_distance": 64
       }
-    ],
-    "subtitle": "subtitles.sourceofmystery.staff.weather"
+    ]
   },
   "staff.weather_control.release": {
+    "subtitle": "subtitles.sourceofmystery.staff.weather",
     "sounds": [
       {
-        "name": "minecraft:entity.lightning_bolt.thunder",
-        "type": "event",
-        "pitch": 0.65,
-        "volume": 0.8
+        "name": "sourceofmystery:resonance/staff/weather_control/release",
+        "attenuation_distance": 64
       }
-    ],
-    "subtitle": "subtitles.sourceofmystery.staff.weather"
+    ]
   },
   "weather.tornado.normal": {
     "sounds": [
@@ -1557,6 +1441,175 @@
       {
         "name": "sourceofmystery:staff/eastern_orb_launch",
         "stream": false
+      }
+    ]
+  },
+  "divine_cg.water": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.water",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/water",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.wood": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.wood",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/wood",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.fire": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.fire",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/fire",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.earth": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.earth",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/earth",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.metal": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.metal",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/metal",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.step_l": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.step",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/step_l",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.step_r": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.step",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/step_r",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.step_soft": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.step",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/step_soft",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.trial": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.trial",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/trial",
+        "stream": true
+      }
+    ]
+  },
+  "divine_cg.breakthrough": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.breakthrough",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/breakthrough",
+        "stream": false
+      }
+    ]
+  },
+  "divine_cg.avatar": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.avatar",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/avatar",
+        "stream": true
+      }
+    ]
+  },
+  "divine_cg.turn": {
+    "subtitle": "subtitles.sourceofmystery.divine_cg.turn",
+    "sounds": [
+      {
+        "name": "sourceofmystery:divine_cg/turn",
+        "stream": false
+      }
+    ]
+  },
+  "gear.shield": {
+    "subtitle": "subtitles.sourceofmystery.gear.shield",
+    "sounds": [
+      {
+        "name": "sourceofmystery:resonance/gear/shield0",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sourceofmystery:resonance/gear/shield1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sourceofmystery:resonance/gear/shield2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "gear.break": {
+    "subtitle": "subtitles.sourceofmystery.gear.break",
+    "sounds": [
+      {
+        "name": "sourceofmystery:resonance/gear/break0",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sourceofmystery:resonance/gear/break1",
+        "attenuation_distance": 16
+      },
+      {
+        "name": "sourceofmystery:resonance/gear/break2",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "gear.on": {
+    "subtitle": "subtitles.sourceofmystery.gear.on",
+    "sounds": [
+      {
+        "name": "sourceofmystery:resonance/gear/on",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "gear.off": {
+    "subtitle": "subtitles.sourceofmystery.gear.off",
+    "sounds": [
+      {
+        "name": "sourceofmystery:resonance/gear/off",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "gear.protect": {
+    "subtitle": "subtitles.sourceofmystery.gear.protect",
+    "sounds": [
+      {
+        "name": "sourceofmystery:resonance/gear/protect",
+        "attenuation_distance": 16
       }
     ]
   }

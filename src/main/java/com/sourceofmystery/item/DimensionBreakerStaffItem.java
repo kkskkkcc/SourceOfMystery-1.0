@@ -57,7 +57,8 @@ public final class DimensionBreakerStaffItem extends Item implements GeoItem {
     @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> text, TooltipFlag flag) {
         text.add(Component.translatable("tooltip.sourceofmystery.dimension_breaker_staff.lore").withStyle(ChatFormatting.GOLD));
         text.add(Component.translatable("tooltip.sourceofmystery.dimension_breaker_staff.dream").withStyle(ChatFormatting.GRAY));
-        text.add(StaffSpell.selected(stack).title().copy().withStyle(ChatFormatting.WHITE));
+        text.add(Component.translatable("tooltip.sourceofmystery.gear.staff_cost",
+                StaffSpell.selected(stack).title(), StaffSpell.selected(stack).cost(stack)).withStyle(ChatFormatting.AQUA));
         if(StaffSpell.selected(stack)==StaffSpell.TIME_STOP){text.add(com.sourceofmystery.staff.TimeMagicType.selected(stack).title().copy().withStyle(ChatFormatting.AQUA));text.add(Component.translatable("tooltip.sourceofmystery.staff.time_hint").withStyle(ChatFormatting.GRAY));}
         if(StaffSpell.selected(stack)==StaffSpell.ENVIRONMENT_SHIFT) {
             text.add(Component.translatable("tooltip.sourceofmystery.staff.environment",StaffEnvironment.title(StaffEnvironment.selected(stack))).withStyle(ChatFormatting.AQUA));

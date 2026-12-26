@@ -77,6 +77,23 @@ public final class DivineBlessingHaloRenderer<T extends LivingEntity, M extends 
         }
     }
 
+    static void cinematic(PoseStack poses,MultiBufferSource buffers,float story){
+        float unfold=com.sourceofmystery.cinematic.DivineCGTimeline.ramp(story,24.7f,25.55f);
+        if(unfold<.005f)return;
+        float seconds=com.sourceofmystery.cinematic.DivineCGTimeline.realTime(story);
+        for(int i=0;i<4;i++){
+            poses.pushPose();
+            try {
+                // Rigid stage-local plane, outside the shoulder and back plate
+                // at maximum lean; lowest edge remains above the landing.
+                poses.translate(0,.19,.69+.017*i);
+                poses.mulPose(Axis.ZP.rotationDegrees(seconds*12*RING_SPEEDS[i]));
+                drawQuad(buffers.getBuffer(RenderType.entityTranslucentEmissive(RING_TEXTURES[i])),
+                        poses,RING_RADII[i]*unfold,.96f);
+            } finally {poses.popPose();}
+        }
+    }
+
     private static void drawQuad(VertexConsumer vertices, PoseStack poses, float radius, float brightness) {
         PoseStack.Pose pose = poses.last();
         // Image top (V=0) is model -Y. Reverse U so the glyph reads from behind the armor.

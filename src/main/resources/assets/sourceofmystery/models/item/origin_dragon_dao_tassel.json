@@ -1,0 +1,16 @@
+{
+  "loader": "forge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "sourceofmystery:models/item/origin_dragon_dao_tassel.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sourceofmystery:item/origin_dragon_dao"
+  },
+  "tassel_pivot": [
+    -0.0514845,
+    -0.4112252,
+    0.005355
+  ]
+}

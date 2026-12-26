@@ -1,5 +1,6 @@
 package com.sourceofmystery.entity;
 
+import com.sourceofmystery.item.ChestplateEffectHandler;
 import com.sourceofmystery.guardian.GuardianShields;
 import com.sourceofmystery.item.ModItems;
 import com.sourceofmystery.network.BossIntroPacket;
@@ -1027,8 +1028,10 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
                         if (victim.hurt(this.damageSources().mobAttack(this), KICK_DAMAGE)) {
                             Vec3 push = horizontal(victim.position().subtract(this.position()));
                             push = push.lengthSqr() < 1.0E-4 ? forward() : push.normalize();
-                            victim.setDeltaMovement(push.x * KICK_HORIZONTAL, KICK_VERTICAL, push.z * KICK_HORIZONTAL);
-                            victim.hurtMarked = true;
+                            if (!ChestplateEffectHandler.isKnockbackImmune(victim)) {
+                                victim.setDeltaMovement(push.x * KICK_HORIZONTAL, KICK_VERTICAL, push.z * KICK_HORIZONTAL);
+                                victim.hurtMarked = true;
+                            }
                             hitLanded = true;
                         }
                     }
@@ -1227,7 +1230,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
         releasing = true;
         for (Entity passenger : List.copyOf(this.getPassengers())) {
             passenger.stopRiding();
-            if (fling) {
+            if (fling && !ChestplateEffectHandler.isKnockbackImmune(passenger)) {
                 Vec3 out = forward().scale(0.6);
                 passenger.setDeltaMovement(out.x, 0.2, out.z);
                 passenger.hurtMarked = true;

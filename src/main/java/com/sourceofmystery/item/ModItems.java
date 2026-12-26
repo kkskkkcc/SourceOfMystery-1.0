@@ -4,12 +4,14 @@ import com.sourceofmystery.SourceOfMystery;
 import com.sourceofmystery.block.ModBlocks;
 import com.sourceofmystery.entity.ModEntities;
 import com.sourceofmystery.guardian.GuardianAltarItem;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.MissingMappingsEvent;
 import net.minecraftforge.registries.RegistryObject;
 
 import java.util.UUID;
@@ -50,9 +52,6 @@ public class ModItems {
             () -> new DarkDimensionalOfferingItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(1).fireResistant()));
 
     // ==================== 武器 ====================
-    public static final RegistryObject<Item> TANG_DAO = ITEMS.register("tang_dao",
-            () -> new Item(new Item.Properties().stacksTo(1)));
-
     // 武器伤害（物品栏显示值）= 玩家基础 1 + MysteryTier.attackDamageBonus + 构造参数 attackDamageBonus
     // 攻击速度 = 玩家基础 4.0 + 构造参数 attackSpeedBonus
     // MYSTERY:           1 + 4   + 3  = 8   伤害, 1.6 攻速
@@ -123,4 +122,13 @@ public class ModItems {
     // 神威天佑: 300 护甲 + 生命加成200 + 飞行 + 全免疫 + 伤害抵消 + 耐久无限
     public static final RegistryObject<Item> DIVINE_BLESSING_CHESTPLATE = ITEMS.register("divine_blessing_chestplate",
             () -> new DivineBlessingChestplateItem(new Item.Properties().rarity(Rarity.EPIC)));
+
+    /** Worlds saved with the separate test item load it as the Mystery Sword. */
+    public static void migrateLegacyTangDao(MissingMappingsEvent event) {
+        for (var mapping : event.getMappings(Registries.ITEM, SourceOfMystery.MOD_ID)) {
+            if (mapping.getKey().getPath().equals("tang_dao")) {
+                mapping.remap(MYSTERY_SWORD.get());
+            }
+        }
+    }
 }

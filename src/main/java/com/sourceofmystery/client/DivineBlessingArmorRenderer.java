@@ -3,6 +3,7 @@ package com.sourceofmystery.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sourceofmystery.SourceOfMystery;
+import com.sourceofmystery.client.gear.JointedChestplateRenderer;
 import com.sourceofmystery.item.DivineBlessingChestplateItem;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -12,17 +13,26 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoArmorRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** War-god plate armor; all surface effects use exactly the armor's posed geometry. */
-public final class DivineBlessingArmorRenderer extends GeoArmorRenderer<DivineBlessingChestplateItem> {
+public final class DivineBlessingArmorRenderer extends JointedChestplateRenderer<DivineBlessingChestplateItem> {
     private static final ResourceLocation MODEL = resource("geo/armor/divine_blessing.geo.json");
     private static final ResourceLocation TEXTURE = resource("textures/armor/divine_blessing.png");
     private static final ResourceLocation ANIMATION = resource("animations/armor/divine_blessing.animation.json");
     private static final ResourceLocation WHITE_FLOW = resource("textures/armor/divine_blessing_white_flow.png");
     private static final ResourceLocation BLACK_FLOW = resource("textures/armor/divine_blessing_black_flow.png");
+
+    // Decode the large base map and let GeckoLib build its glow mask once after startup.
+    // The same texture manager and render type are reused by AutoGlowingGeoLayer on first wear.
+    static void prepareTextures() {
+        var textures = net.minecraft.client.Minecraft.getInstance().getTextureManager();
+        textures.getTexture(TEXTURE);
+        software.bernie.geckolib.cache.texture.AutoGlowingTexture.getRenderType(TEXTURE);
+        textures.getTexture(WHITE_FLOW);
+        textures.getTexture(BLACK_FLOW);
+    }
 
     public DivineBlessingArmorRenderer() {
         super(new GeoModel<>() {

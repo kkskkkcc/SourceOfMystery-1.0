@@ -58,10 +58,10 @@ public class MysteryArmorMaterial implements ArmorMaterial {
             "sourceofmystery:spirit_source", 35, new int[]{6, 10, 20, 5}, 25, SoundEvents.ARMOR_EQUIP_GENERIC, 2.5f, 0.15f, Ingredient.of(Items.DIAMOND));
     // 暗源之甲: 胸甲护甲值 60
     public static final MysteryArmorMaterial DARK_SOURCE = new MysteryArmorMaterial(
-            "sourceofmystery:dark_source", 40, new int[]{8, 15, 60, 7}, 30, SoundEvents.ARMOR_EQUIP_GENERIC, 3.0f, 0.2f, Ingredient.of(Items.NETHERITE_INGOT));
+            "sourceofmystery:dark_source", 40, new int[]{8, 15, 60, 7}, 30, SoundEvents.ARMOR_EQUIP_GENERIC, 3.0f, 0.25f, Ingredient.of(Items.NETHERITE_INGOT));
     // 始源龙甲: 胸甲护甲值 100
     public static final MysteryArmorMaterial ORIGIN_DRAGON = new MysteryArmorMaterial(
-            "sourceofmystery:origin_dragon", 50, new int[]{12, 25, 100, 10}, 40, SoundEvents.ARMOR_EQUIP_NETHERITE, 4.0f, 0.3f, Ingredient.of(Items.NETHERITE_INGOT));
+            "sourceofmystery:origin_dragon", 50, new int[]{12, 25, 100, 10}, 40, SoundEvents.ARMOR_EQUIP_NETHERITE, 4.0f, 0.5f, Ingredient.of(Items.NETHERITE_INGOT));
     // 神威天佑: 胸甲护甲值 300，击退抗性 1.0（完全无视击退）
     public static final MysteryArmorMaterial DIVINE_BLESSING = new MysteryArmorMaterial(
             "sourceofmystery:divine_blessing", 75, new int[]{20, 40, 300, 15}, 50, SoundEvents.ARMOR_EQUIP_NETHERITE, 5.0f, 1.0f, Ingredient.of(Items.NETHERITE_INGOT));

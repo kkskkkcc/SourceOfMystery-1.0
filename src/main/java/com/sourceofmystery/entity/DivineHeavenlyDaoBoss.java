@@ -1,5 +1,6 @@
 package com.sourceofmystery.entity;
 
+import com.sourceofmystery.item.ChestplateEffectHandler;
 import com.sourceofmystery.guardian.GuardianShields;
 import com.sourceofmystery.SourceOfMystery;
 import com.sourceofmystery.config.MysteryConfig;
@@ -125,9 +126,9 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
     private static final double ENDERMAN_RANGE = 20.0;
 
     // ==================== 移动 ====================
-    // 体型太大，寻路必然失败，所以不用导航：直接穿过地形，悬停在目标面前，尾巴扫着地面
-    private static final double HOVER_GAP = 6.0;        // 身体边缘和目标之间保持的水平距离
-    private static final double HOVER_HEIGHT = 4.0;     // 脚底（模型原点）比目标高多少
+    // Stop just outside the forward face of the idle hitbox. Never back away from a closer target.
+    private static final double APPROACH_DISTANCE = 13.0;
+    private static final double HOVER_HEIGHT = 1.0;
     private static final double MAX_SPEED = 0.45;
 
     // ==================== 技能（均有前摇，可以躲避） ====================
@@ -210,6 +211,7 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
         this.setCustomNameVisible(true);
 
         this.setNoGravity(true);
+        this.setMaxUpStep(0);
         this.noPhysics = false;
         this.noCulling = true;
 
@@ -403,9 +405,6 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
         }
     }
 
-    /**
-     * 悬停在目标面前：身体边缘与目标保持 HOVER_GAP，高度跟随目标；出招期间原地不动
-     */
     private void tickHover() {
         LivingEntity target = this.getTarget();
         if (target == null || !target.isAlive()) {
@@ -425,18 +424,24 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
             return;
         }
 
-        double keep = this.getBbWidth() / 2 + HOVER_GAP;
-        Vec3 desired = horizontal > 1.0E-3
-                ? target.position().subtract(toTarget.normalize().scale(keep))
-                : this.position();
-        desired = new Vec3(desired.x, target.getY() + HOVER_HEIGHT, desired.z);
-        Vec3 delta = desired.subtract(this.position());
-        Vec3 velocity = delta.scale(0.06);
-        if (velocity.length() > MAX_SPEED) {
-            velocity = velocity.normalize().scale(MAX_SPEED);
-        }
+        double forward = Math.min(MAX_SPEED, Math.max(0, horizontal - APPROACH_DISTANCE) * .08);
+        // A launch or jump should not drag the boss into the sky. Let it descend promptly.
+        double dy = target.getY() + HOVER_HEIGHT - getY();
+        double climb = target.onGround() || target.isInWater() ? .12 : 0;
+        double vertical = Mth.clamp(dy * .10, -MAX_SPEED, climb);
+        Vec3 velocity = toTarget.normalize().scale(forward).add(0, vertical, 0);
+        if (velocity.lengthSqr() > MAX_SPEED * MAX_SPEED) velocity = velocity.normalize().scale(MAX_SPEED);
         this.setDeltaMovement(velocity);
-        this.move(MoverType.SELF, velocity);
+        if (velocity.lengthSqr() < 1.0e-8) return;
+
+        // Vanilla move anchors an entity to its box's bottom centre. Our model has an
+        // asymmetric ring and a tail below its origin. Keep only the collision-resolved displacement.
+        Vec3 origin = position();
+        AABB before = getBoundingBox();
+        move(MoverType.SELF, velocity);
+        AABB after = getBoundingBox();
+        setPos(origin.x + (after.minX - before.minX), origin.y + (after.minY - before.minY),
+                origin.z + (after.minZ - before.minZ));
     }
 
     /** 天道身体经过的可破坏方块会被撞碎；基岩、凋灵免疫方块和硬度过高的方块保留。 */
@@ -445,22 +450,33 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
             return;
         }
         AABB box = this.getBoundingBox().inflate(0.05);
+        int x0 = Mth.floor(box.minX), x1 = Mth.floor(box.maxX);
+        int y0 = Math.max(level.getMinBuildHeight(), Mth.floor(box.minY));
+        int y1 = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(box.maxY));
+        int z0 = Mth.floor(box.minZ), z1 = Mth.floor(box.maxZ);
         int broken = 0;
-        for (BlockPos pos : BlockPos.betweenClosed(
-                BlockPos.containing(box.minX, box.minY, box.minZ),
-                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-            if (broken >= 128) {
-                return;
+        // The ring spans multiple chunks. Never force terrain generation to clear its margins.
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (int sy = y0 >> 4; sy <= y1 >> 4; sy++) {
+                    var section = chunk.getSection(level.getSectionIndexFromSectionY(sy));
+                    if (section.hasOnlyAir()) continue;
+                    for (int y = Math.max(y0, sy << 4); y <= Math.min(y1, (sy << 4) + 15); y++)
+                    for (int z = Math.max(z0, cz << 4); z <= Math.min(z1, (cz << 4) + 15); z++)
+                    for (int x = Math.max(x0, cx << 4); x <= Math.min(x1, (cx << 4) + 15); x++) {
+                        BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+                        if (state.isAir() || state.is(BlockTags.WITHER_IMMUNE)) continue;
+                        pos.set(x, y, z);
+                        float hardness = state.getDestroySpeed(level, pos);
+                        if (hardness < 0 || hardness >= 50 || !state.canEntityDestroy(level, pos, this)
+                                || !ForgeEventFactory.onEntityDestroyBlock(this, pos, state)) continue;
+                        if (level.destroyBlock(pos, false, this) && ++broken >= 128) return;
+                    }
+                }
             }
-            BlockState state = level.getBlockState(pos);
-            float hardness = state.getDestroySpeed(level, pos);
-            if (state.isAir() || state.is(BlockTags.WITHER_IMMUNE) || hardness < 0 || hardness >= 50
-                    || !state.canEntityDestroy(level, pos, this)
-                    || !ForgeEventFactory.onEntityDestroyBlock(this, pos, state)) {
-                continue;
-            }
-            level.destroyBlock(pos, false, this);
-            broken++;
         }
     }
 
@@ -584,8 +600,10 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
                 boolean hurt = target.hurt(this.damageSources().mobAttack(this), STRIKE_DAMAGE);
                 if (hurt) {
                     Vec3 push = horizontalDirection(this.position(), target.position()).scale(1.2);
-                    target.setDeltaMovement(push.x, 0.5, push.z);
-                    target.hurtMarked = true;
+                    if (!ChestplateEffectHandler.isKnockbackImmune(target)) {
+                        target.setDeltaMovement(push.x, 0.5, push.z);
+                        target.hurtMarked = true;
+                    }
                     if (!target.isAlive()) {
                         this.heal(KILL_HEAL);
                     }
@@ -613,7 +631,7 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
         }
         if (skillTicks == SLAM_WINDUP) {
             this.playSound(ModSounds.DIVINE_HEAVENLY_DAO_SLAM.get(), 6.0f, 1.0f);
-            this.playSound(SoundEvents.GENERIC_EXPLODE, 6.0f, 0.5f);
+            // The custom slam includes the impact and rolling debris.
             for (int i = 0; i < 24; i++) {
                 double angle = i * Math.PI * 2 / 24;
                 level.sendParticles(ParticleTypes.EXPLOSION,
@@ -630,8 +648,10 @@ public class DivineHeavenlyDaoBoss extends Monster implements GeoEntity {
                 }
                 victim.hurt(this.damageSources().mobAttack(this), SLAM_DAMAGE);
                 Vec3 current = victim.getDeltaMovement();
-                victim.setDeltaMovement(current.x * 0.2, SLAM_LAUNCH_SPEED, current.z * 0.2);
-                victim.hurtMarked = true;
+                if (!ChestplateEffectHandler.isKnockbackImmune(victim)) {
+                    victim.setDeltaMovement(current.x * 0.2, SLAM_LAUNCH_SPEED, current.z * 0.2);
+                    victim.hurtMarked = true;
+                }
             }
         }
         if (skillTicks >= SLAM_WINDUP + SLAM_RECOVER) {

@@ -29,7 +29,7 @@ public class OutsiderEntity extends PathfinderMob {
     public static final double OUTSIDER_MAX_HEALTH = 7500.0;
     public static final float MODEL_SCALE = .147F;
     public static final int AIR=0, DESCEND=1, LAND=2, GROUND=3, TAKEOFF=4,
-            GRASP=5, SILENCE=6, METEOR=7, METEOR_PREP=8;
+            GRASP=5, SILENCE=6, METEOR=7, METEOR_PREP=8, SPATIAL_SWEEP=9, VOID_BLADE=10;
     private static final float FLINCH_DAMAGE=120, FLINCH_RISE=2.5f;
     private static final int FLINCH_COOLDOWN=40, FLINCH_TICKS=10;
     private static final double FLINCH_PUSH=.32, FLINCH_LIFT=.06;
@@ -94,6 +94,7 @@ public class OutsiderEntity extends PathfinderMob {
     private OutsiderSpell meteor;
     private float previousSkillSeconds=-1;
     private float barrageYaw;
+    private Vec3 bladeDirection=Vec3.ZERO;
     private long flinchReadyAt, nextOrbitChange, blinkReadyAt;
     private Vec3 flinchPush=Vec3.ZERO;
     private double orbitAngle, orbitRadius=ORBIT_MIN;
@@ -157,12 +158,13 @@ public class OutsiderEntity extends PathfinderMob {
         }
         return hit;
     }
-    public boolean isFlyingPose(){return combatState()==AIR||combatState()==DESCEND||combatState()==TAKEOFF||combatState()==GRASP||combatState()==METEOR||combatState()==METEOR_PREP;}
+    public boolean isFlyingPose(){return combatState()==AIR||combatState()==DESCEND||combatState()==TAKEOFF||combatState()==GRASP||combatState()==METEOR||combatState()==METEOR_PREP||combatState()==SPATIAL_SWEEP||combatState()==VOID_BLADE;}
     public String animationName(){
         if(isOfferingIntro())return "offering_intro";
         return switch(combatState()){
         case DESCEND->"descend";case LAND->"landing";case GROUND->"grounded_idle";
         case TAKEOFF->"takeoff";case GRASP->"dark_grasp";case SILENCE->"dark_silence";case METEOR->"annihilation";
+        case SPATIAL_SWEEP->"spatial_sweep";case VOID_BLADE->"void_blade";
         case METEOR_PREP->entityData.get(WINDUP)==1&&stateAge(0)<32?"takeoff":"flight_idle";
         default->getDeltaMovement().horizontalDistanceSqr()>.002?"flight_move":"flight_idle";};}
     public boolean animationLoops(){
@@ -178,6 +180,7 @@ public class OutsiderEntity extends PathfinderMob {
         if(!attacking())return combatState()==GROUND&&walkBlend(partial)>.05?walkSeconds(partial):stateAge(partial)/20;
         float time=stateAge(partial)/20,wind=entityData.get(WINDUP)/20f;
         if(combatState()==METEOR)return Mth.clamp(time,0,OutsiderRitual.END);
+        if(combatState()==SPATIAL_SWEEP||combatState()==VOID_BLADE)return time;
         if(combatState()==METEOR_PREP)return entityData.get(WINDUP)==1?Math.max(0,time-(time>=1.6f?1.6f:0)):time;
         float stop=combatState()==GRASP?1.4f:combatState()==SILENCE?1.4f:1.4f;
         // Stretch a real preparation interval; never freeze or skip the warning/charge.
@@ -192,10 +195,21 @@ public class OutsiderEntity extends PathfinderMob {
         getNavigation().stop();waypoint=null;setControlledMotion(Vec3.ZERO);
         if(next>=GRASP){entityData.set(WINDUP,random.nextFloat()<.35f?18:0);entityData.set(RECOVERY,random.nextFloat()<.4f?24:0);}
         else {entityData.set(WINDUP,0);entityData.set(RECOVERY,0);}
+        if(next==SPATIAL_SWEEP||next==VOID_BLADE){entityData.set(WINDUP,0);entityData.set(RECOVERY,0);}
         meteorSpawned=false;meteor=null;barrageYaw=getYRot();
         if(next==METEOR){ritualOrigin=position();ritualAim=null;ritualSkyOrigin=null;skySpawned=false;}
         if(!level().isClientSide){
             pillarSpots.clear();
+            if(next==SPATIAL_SWEEP||next==VOID_BLADE){
+                Vec3 origin=next==VOID_BLADE?OutsiderBladeCombat.bladeOrigin(this):getBoundingBox().getCenter();
+                Vec3 aim=getTarget()==null?origin.add(getLookAngle()):next==VOID_BLADE?OutsiderBladeCombat.bladeAim(getTarget()):getTarget().getBoundingBox().getCenter();
+                bladeDirection=aim.subtract(origin).normalize();
+                if(bladeDirection.lengthSqr()<.5)bladeDirection=new Vec3(0,0,1);
+                if(next==SPATIAL_SWEEP&&bladeDirection.horizontalDistanceSqr()<1e-8)
+                    bladeDirection=bladeDirection.add(Vec3.directionFromRotation(0,getYRot()).scale(.001)).normalize();
+                if(next==SPATIAL_SWEEP)OutsiderSpell.spawn((ServerLevel)level(),this,OutsiderSpell.SPATIAL_CLEAVE,origin,Vec3.ZERO).setBladeDirection(bladeDirection);
+                level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_CHARGE,SoundSource.HOSTILE,1.3f,next==SPATIAL_SWEEP?1.5f:.85f);
+            }
             if(next==GRASP){graspPattern=random.nextInt(GRASP_PATTERNS);speak(random.nextBoolean()?1:2);}
             else if(next==SILENCE)speak(random.nextBoolean()?3:4);
             else if(getTarget()==null&&level().getGameTime()>=nextMovementVoiceAt){
@@ -274,9 +288,13 @@ public class OutsiderEntity extends PathfinderMob {
         double silence=lastSkill==SILENCE||r>OutsiderRitual.SILENCE_RADIUS||floor(position())==null?0:
                 r>=SILENCE_OPTIMAL_MIN&&r<=SILENCE_OPTIMAL_MAX?SILENCE_OPTIMAL_WEIGHT:SILENCE_WEIGHT;
         double ultimate=lastSkill!=METEOR&&meteorCooldownTicks()==0&&getHealth()<getMaxHealth()*METEOR_HEALTH_GATE?METEOR_WEIGHT:0;
-        double total=grasp+silence+ultimate;if(total==0)return GRASP;
+        // Preserve the ultimate's original per-selection chance before expanding the ordinary skill pool.
+        if(ultimate>0&&random.nextDouble()*(grasp+silence+ultimate)<ultimate)return METEOR;
+        double sweep=lastSkill!=SPATIAL_SWEEP&&getBoundingBox().getCenter().distanceToSqr(getTarget().getBoundingBox().getCenter())<=OutsiderBladeCombat.SWEEP_RANGE*OutsiderBladeCombat.SWEEP_RANGE?4:0;
+        double blade=lastSkill!=VOID_BLADE&&r>=7?2:0;
+        double total=grasp+silence+sweep+blade;if(total==0)return GRASP;
         double pick=random.nextDouble()*total;
-        return pick<grasp?GRASP:pick<grasp+silence?SILENCE:METEOR;
+        return pick<grasp?GRASP:pick<grasp+silence?SILENCE:pick<grasp+silence+sweep?SPATIAL_SWEEP:VOID_BLADE;
     }
     private boolean tickBlink(ServerLevel server){
         LivingEntity target=getTarget();int s=combatState();
@@ -407,6 +425,23 @@ public class OutsiderEntity extends PathfinderMob {
             setControlledMotion(movement);move(MoverType.SELF,movement);
             // A blocked ceiling must not start the spell below its required altitude.
             if(elapsed>240&&heightAboveGround()<10){cooldown=60;state(AIR);}
+            return;
+        }
+        if(combatState()==SPATIAL_SWEEP||combatState()==VOID_BLADE){
+            float age=stateAge(0);boolean beam=combatState()==VOID_BLADE;
+            if(beam&&!meteorSpawned&&age>=OutsiderBladeCombat.BLADE_RELEASE){
+                meteorSpawned=true;
+                Vec3 origin=OutsiderBladeCombat.bladeOrigin(this).add(bladeDirection.scale(1.1));
+                OutsiderSpell.spawn(server,this,OutsiderSpell.VOID_BLADE,origin,bladeDirection.scale(OutsiderBladeCombat.BLADE_SPEED));
+                server.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.TRIDENT_THROW,SoundSource.HOSTILE,2,.65f);
+            }
+            if(beam&&age<OutsiderBladeCombat.BLADE_RELEASE&&tickCount%3==0){
+                Vec3 point=OutsiderBladeCombat.bladeOrigin(this).add(bladeDirection.scale(1.3));
+                server.sendParticles(ParticleTypes.ENCHANT,point.x,point.y,point.z,3,.2,.4,.2,.05);
+            }
+            if(age>=(beam?OutsiderBladeCombat.BLADE_END:OutsiderBladeCombat.SWEEP_END)){
+                cooldown=(int)(SKILL_COOLDOWN_MIN*(secondPhase()?PHASE_TWO_COOLDOWN:1));state(AIR);
+            }
             return;
         }
         float seconds=animationSeconds(0);LivingEntity target=getTarget();

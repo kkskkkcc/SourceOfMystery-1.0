@@ -30,6 +30,8 @@ public class ArmorParticleEffect {
             return;
         }
 
+        if(com.sourceofmystery.item.ChestplateEffectHandler.getChestplateMaterial(player)
+                ==com.sourceofmystery.item.MysteryArmorMaterial.DIVINE_BLESSING)return;
         ArmorParticlePattern.emit(player, level.getGameTime(), ClientSatelliteCache.busyMask,
                 (particle, x, y, z) -> level.addParticle(particle, x, y, z, 0, 0, 0));
     }

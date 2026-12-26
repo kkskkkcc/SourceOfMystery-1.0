@@ -47,7 +47,7 @@ public final class DivineAmbientMusic {
                     mc.player.getBoundingBox().inflate(RANGE), boss -> boss.isAlive()).isEmpty();
         }
 
-        if (bossNearby) {
+        if (bossNearby && !DivineCGDirector.active()) {
             mc.getMusicManager().stopPlaying();
             if (current == null || current.isStopped()) {
                 current = new PressureSound();

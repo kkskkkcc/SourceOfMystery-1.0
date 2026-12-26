@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import org.joml.Matrix3f;
 import org.joml.Vector3f;
@@ -28,6 +29,36 @@ final class DivineCGPlayer {
     private static final float HIP_Y=12;
     private PlayerModel<AbstractClientPlayer> model;
     private boolean slim;
+    // Local coordinates after the hip transform, sampled from the very pose
+    // that draws the hands. The ritual always faces stage -Z.
+    Vec3 palm(boolean right){
+        if(model==null)return new Vec3(right?.28:-.28,1.25,-.55);
+        var arm=right?model.rightArm:model.leftArm;
+        float offset=(slim?.5f:1)*(right?-1:1);
+        var tip=new Matrix3f().rotationZYX(arm.zRot,arm.yRot,arm.xRot)
+                .transform(new Vector3f(offset,slim?8.3f:8.8f,0));
+        return new Vec3(-(arm.x+tip.x)/16,1.501-(arm.y+tip.y)/16,(arm.z+tip.z)/16);
+    }
+    // Both the gaze and the light pass use the same moving point on the hand.
+    Vec3 focus(float t){
+        var right=palm(true);
+        return right.add(0,.29,-.090).lerp(right.lerp(palm(false),.5).add(0,.068,-.04),
+                DivineCGTimeline.ramp(t,8.53f,9.02f));
+    }
+    private void followHands(float t){
+        float weight=DivineCGTimeline.ramp(t,8.21f,8.32f)*(1-DivineCGTimeline.ramp(t,9.43f,9.65f));
+        if(weight<=0)return;
+        var head=model.head;
+        Vec3 target=focus(t-.012f);
+        // Stage +X is the player's right. Pitch down from eye height without
+        // over-rotating the rigid head as the pearl approaches the chest.
+        double dx=target.x+head.x/16,dz=target.z-head.z/16;
+        float yaw=(float)Math.atan2(dx,-dz);
+        float down=(float)Math.atan2(1.74-head.y/16-target.y,Math.hypot(dx,dz));
+        head.yRot=Mth.lerp(weight,head.yRot,Mth.clamp(yaw,-.84f,.84f));
+        head.xRot=Mth.lerp(weight,head.xRot,Mth.clamp(down,.10f,.67f));
+        head.zRot+=.047f*weight*yaw;
+    }
     private Object bakedSet;
     private static List<ModelPart> parts(PlayerModel<?> m){return List.of(m.head,m.hat,m.body,m.rightArm,m.leftArm,m.rightLeg,m.leftLeg,m.jacket,m.rightSleeve,m.leftSleeve,m.rightPants,m.leftPants);}
     private record Saved(ModelPart part,net.minecraft.client.model.geom.PartPose pose,float sx,float sy,float sz,boolean visible,boolean skip){
@@ -61,7 +92,15 @@ final class DivineCGPlayer {
             try {
             poses.mulPose(Axis.YP.rotationDegrees(0)); // Player faces stage -Z (Minecraft yaw 180).
             poses.scale(-1,-1,1);poses.translate(0,-1.501,0);
-            model.renderToBuffer(poses,buffers.getBuffer(RenderType.entityCutoutNoCull(player.getSkinTextureLocation())),LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,1,1,1,1);
+            var skin=buffers.getBuffer(RenderType.entityCutoutNoCull(player.getSkinTextureLocation()));
+            if(t>=12 && t<18.5f && DivineCGTrack.body(t)!=null){
+                boolean leggings=!player.getItemBySlot(EquipmentSlot.LEGS).isEmpty();
+                DivineStairLeg.draw(poses.last(),skin,model.rightLeg,model.rightPants,original.rightLeg,true,leggings);
+                DivineStairLeg.draw(poses.last(),skin,model.leftLeg,model.leftPants,original.leftLeg,false,leggings);
+                original.rightPants.copyFrom(original.rightLeg);
+                original.leftPants.copyFrom(original.leftLeg);
+            }
+            model.renderToBuffer(poses,skin,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,1,1,1,1);
             buffers.endBatch();
             for(RenderLayer layer:((DivinePlayerLayersAccess)renderer).som$divineLayers()){
                 // MMD body replacement must never replace this scene's vanilla body.
@@ -69,6 +108,12 @@ final class DivineCGPlayer {
                 if(name.contains("mmdskin") || name.contains("mmd_skin"))continue;
                 // The ritual is performed empty-handed; a held item would cut through the poses.
                 if(layer instanceof ItemInHandLayer)continue;
+                if(layer instanceof DivineBlessingHaloRenderer){
+                    // Keep the wearable rings on the actor throughout the turn.
+                    DivineBlessingHaloRenderer.cinematic(poses,buffers,t);
+                    buffers.endBatch();
+                    continue;
+                }
                 layer.render(poses,buffers,LightTexture.FULL_BRIGHT,player,0,0,partial,t*20,model.head.yRot*Mth.RAD_TO_DEG,model.head.xRot*Mth.RAD_TO_DEG);
                 buffers.endBatch();
             }
@@ -78,6 +123,29 @@ final class DivineCGPlayer {
             saved.forEach(Saved::restore);original.young=young;original.riding=riding;original.crouching=crouching;original.attackTime=attack;
             original.leftArmPose=leftPose;original.rightArmPose=rightPose;
         }
+    }
+    // Render only our own detached model. Never scale third-party layers or mutate the live player.
+    void avatar(PoseStack poses,MultiBufferSource.BufferSource buffers,float t) {
+        var mc=Minecraft.getInstance();
+        if(model==null||mc.player==null)return;
+        float phase=DivineCGTimeline.ramp(t,32.67f,34.04f);
+        if(phase<.01f)return;
+        float delayed=t-.24f;
+        var track=DivineCGTrack.body(delayed);
+        pose(delayed,mc.player);
+        poses.pushPose();
+        try {
+            poses.translate(0,2.73+1.03*phase+.085*Mth.sin(t*3),-19.4);
+            poses.mulPose(Axis.YP.rotationDegrees(track==null?180:track.values[4]));
+            poses.scale(-7,-7,7);
+            poses.translate(0,-1.501,0);
+            // Keep only the player's own silhouette. No opaque GeoArmor pass,
+            // equipment halo, or live inventory access on the second body.
+            var skin=DivineEclipse.spirit(mc.player.getSkinTextureLocation(),DivineCGTimeline.realTime(t));
+            model.renderToBuffer(poses,buffers.getBuffer(skin),LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,
+                    1,1,1,phase*.84f);
+            buffers.endBatch();
+        } finally {poses.popPose();}
     }
     /** Turn the torso about the hip and carry the head and arm pivots with it, so no seam opens at the waist or shoulders. */
     private static void attachToHip(PlayerModel<?> m){
@@ -94,7 +162,7 @@ final class DivineCGPlayer {
         if(sample!=null){
             var v=sample.values;
             rotation(model.head,v,5);rotation(model.body,v,8);rotation(model.rightArm,v,11);rotation(model.leftArm,v,14);rotation(model.rightLeg,v,17);rotation(model.leftLeg,v,20);
-            // Leg lift slides a leg up into the hip, standing in for a bent knee on a stair.
+            // On the stairs these channels specify ankle targets for DivineStairLeg.
             if(v.length>=25){model.rightLeg.y-=v[23];model.leftLeg.y-=v[24];}
         } else {
             float motion=DivineCGTimeline.walkAmount(t),cycle=(t-12)*Mth.TWO_PI/2.1666667f;
@@ -122,6 +190,7 @@ final class DivineCGPlayer {
             model.rightArm.zRot+=.28f*inspect;model.leftArm.zRot-=.33f*inspect;
         }
         attachToHip(model);
+        followHands(t);
         model.hat.copyFrom(model.head);model.jacket.copyFrom(model.body);model.rightSleeve.copyFrom(model.rightArm);model.leftSleeve.copyFrom(model.leftArm);
         model.rightPants.copyFrom(model.rightLeg);model.leftPants.copyFrom(model.leftLeg);
         model.hat.visible=p.isModelPartShown(PlayerModelPart.HAT);model.jacket.visible=p.isModelPartShown(PlayerModelPart.JACKET);

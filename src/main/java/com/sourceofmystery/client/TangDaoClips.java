@@ -14,16 +14,17 @@ import java.util.Map;
 /**
  * First-person Tang Dao clips from {@code first_person/tang_dao.json}, written by
  * {@code tools/tang_dao/author.py}. Each key is one row of channels (see {@link TangDaoRig});
- * sampling runs a Hermite curve through the keys with Catmull-Rom tangents.
+ * baked tracks interpolate neighboring poses. Legacy sparse tracks retain Hermite sampling.
  */
 final class TangDaoClips {
     static final ResourceLocation RESOURCE = new ResourceLocation(SourceOfMystery.MOD_ID, "first_person/tang_dao.json");
     private static final String[][] CHANNELS = {
             {"hand", "3"}, {"blade", "3"}, {"edge", "3"}, {"dev", "1"}, {"off_hand", "3"}, {"off_from", "3"},
-            {"off_roll", "1"}, {"reach", "1"}, {"along", "1"}, {"travel", "1"}, {"drop", "1"}};
-    static final int WIDTH = 21;
+            {"off_roll", "1"}, {"reach", "1"}, {"along", "1"}, {"travel", "1"}, {"drop", "1"}, {"hand_offset", "3"}, {"forearm", "3"}};
+    static final int WIDTH = 27;
 
-    record Rig(float bladeScale, float guard, float fistFront, float tip, float mouth, float dropX, float dropY, float dropZ) {}
+    record Rig(float bladeScale, float thirdPersonScale, float guard, float fistFront, float tip, float mouth,
+               float dropX, float dropY, float dropZ) {}
 
     static final class Clip {
         final String name;
@@ -31,6 +32,7 @@ final class TangDaoClips {
         final int chain;
         final int anchor;
         final boolean reachBlade;
+        final int framesPerTick;
         final float[] times;
         final float[][] keys;
 
@@ -40,6 +42,26 @@ final class TangDaoClips {
             chain = json.has("chain") ? json.get("chain").getAsInt() : -1;
             anchor = json.has("scabbard_anchor") ? json.get("scabbard_anchor").getAsInt() : -1;
             reachBlade = json.has("reach_to") && "blade".equals(json.get("reach_to").getAsString());
+            if (json.has("frames")) {
+                framesPerTick = json.get("frames_per_tick").getAsInt();
+                JsonArray frames = json.getAsJsonArray("frames");
+                if (framesPerTick < 1 || frames.isEmpty() || (frames.size() - 1) % framesPerTick != 0) {
+                    throw new IllegalArgumentException(name + ": invalid frame timing");
+                }
+                times = new float[frames.size()];
+                keys = new float[frames.size()][WIDTH];
+                for (int i = 0; i < frames.size(); i++) {
+                    times[i] = i / (float) framesPerTick;
+                    JsonArray row = frames.get(i).getAsJsonArray();
+                    if (row.size() != WIDTH) throw new IllegalArgumentException(name + ": invalid frame width");
+                    for (int c = 0; c < WIDTH; c++) {
+                        keys[i][c] = row.get(c).getAsFloat();
+                        if (!Float.isFinite(keys[i][c])) throw new IllegalArgumentException(name + ": nonfinite frame");
+                    }
+                }
+                return;
+            }
+            framesPerTick = 0;
             JsonArray rows = json.getAsJsonArray("keys");
             times = new float[rows.size()];
             keys = new float[rows.size()][WIDTH];
@@ -53,7 +75,12 @@ final class TangDaoClips {
                         keys[i][column++] = key.get(channel[0]).getAsFloat();
                     } else {
                         JsonArray values = key.getAsJsonArray(channel[0]);
-                        for (int j = 0; j < 3; j++) keys[i][column++] = values.get(j).getAsFloat();
+                        // Older clips keep the main hand on the grip.
+                        if (values == null && column >= TangDaoRig.HAND_OFFSET) {
+                            column += 3;
+                        } else {
+                            for (int j = 0; j < 3; j++) keys[i][column++] = values.get(j).getAsFloat();
+                        }
                     }
                 }
             }
@@ -62,8 +89,22 @@ final class TangDaoClips {
         boolean attack() { return impact >= 0; }
         int duration() { return Math.round(times[times.length - 1]); }
 
-        /** Channels at time t; {@code start} replaces the first key when the clip continues another. */
+        /** Channels at time t, optionally blending from the preceding clip. */
         float[] sample(float t, float[] start, float[] out) {
+            if (framesPerTick > 0) {
+                float frame = Math.max(0, Math.min(t * framesPerTick, keys.length - 1));
+                int first = (int) frame;
+                int second = Math.min(first + 1, keys.length - 1);
+                float mix = frame - first;
+                // Continue from the preceding pose, then converge before the hit frame.
+                float blend = Math.max(0, Math.min(t / 2.5f, 1));
+                blend = blend * blend * (3 - 2 * blend);
+                for (int c = 0; c < WIDTH; c++) {
+                    float pose = keys[first][c] + (keys[second][c] - keys[first][c]) * mix;
+                    out[c] = start == null ? pose : start[c] + (pose - start[c]) * blend;
+                }
+                return out;
+            }
             int last = times.length - 1;
             if (t <= times[0] || last == 0) return copy(start != null ? start : keys[0], out);
             if (t >= times[last]) return copy(keys[last], out);
@@ -84,7 +125,8 @@ final class TangDaoClips {
         }
 
         private float tangent(int i, int c, float[] start) {
-            if (i == 0 || i == times.length - 1) return 0;
+            // Ease the release and reach to an exact stop at the grip.
+            if ((c >= TangDaoRig.HAND_OFFSET && c < TangDaoRig.FOREARM) || i == 0 || i == times.length - 1) return 0;
             return (value(i + 1, c, start) - value(i - 1, c, start)) / (times[i + 1] - times[i - 1]);
         }
 
@@ -106,7 +148,11 @@ final class TangDaoClips {
             if (root.get("version").getAsInt() != 1) throw new IllegalArgumentException("Unsupported version");
             JsonObject r = root.getAsJsonObject("rig");
             JsonArray drop = r.getAsJsonArray("scabbard_drop");
-            Rig parsedRig = new Rig(r.get("blade_scale").getAsFloat(), r.get("guard").getAsFloat(),
+            float thirdPersonScale = r.has("third_person_scale") ? r.get("third_person_scale").getAsFloat() : 1;
+            if (!Float.isFinite(thirdPersonScale) || thirdPersonScale <= 0) {
+                throw new IllegalArgumentException("Invalid third-person scale");
+            }
+            Rig parsedRig = new Rig(r.get("blade_scale").getAsFloat(), thirdPersonScale, r.get("guard").getAsFloat(),
                     r.get("fist_front").getAsFloat(), r.get("tip").getAsFloat(), r.get("scabbard_mouth").getAsFloat(),
                     drop.get(0).getAsFloat(), drop.get(1).getAsFloat(), drop.get(2).getAsFloat());
             Map<String, Clip> parsed = new HashMap<>();

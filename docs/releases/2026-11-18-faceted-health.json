@@ -1,0 +1,558 @@
+{
+  "status": "BUILD_NATIVE_AND_SHADER_PASS_APPEARANCE_PENDING_USER",
+  "jar": {
+    "path": "build/faceted-health/sourceofmystery-faceted-health-19bd0a6abd86.jar",
+    "bytes": 57697665,
+    "sha256": "19bd0a6abd8630ec213a4d7dded0c9e04a7612c8f869dc33d31e6c2731cf0f18"
+  },
+  "baseline_sha256": "1a5d3557989bd12f35cbb0ac8b274c73f518f5079c2c69c5a318544201dc1336",
+  "changed_entries": [
+    "com/sourceofmystery/hud/EquipmentHealthOverlay.class"
+  ],
+  "added_entries": [
+    "com/sourceofmystery/hud/FacetedHealthGem.class"
+  ],
+  "removed_entries": [],
+  "existing_assets_and_gameplay_classes_unchanged": true,
+  "production_matches_both_tested_jars": true,
+  "native_evidence": [
+    {
+      "run": "build/armor-immunity-smoke/faceted-native",
+      "checks": {
+        "tiers": [
+          {
+            "tier": 0,
+            "item": "air",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 1,
+            "item": "mystery_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 2,
+            "item": "spirit_source_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 3,
+            "item": "dark_source_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [
+              "minecraft:wither"
+            ],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 4,
+            "item": "origin_dragon_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [
+              "sourceofmystery:extreme_freeze",
+              "minecraft:slowness",
+              "minecraft:mining_fatigue",
+              "minecraft:instant_damage",
+              "minecraft:nausea",
+              "minecraft:blindness",
+              "minecraft:hunger",
+              "minecraft:weakness",
+              "minecraft:poison",
+              "minecraft:wither",
+              "minecraft:levitation",
+              "minecraft:unluck",
+              "minecraft:darkness",
+              "sourceofmystery:domain_binding"
+            ],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 5,
+            "item": "divine_blessing_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [
+              "sourceofmystery:extreme_freeze",
+              "minecraft:slowness",
+              "minecraft:mining_fatigue",
+              "minecraft:instant_damage",
+              "minecraft:nausea",
+              "minecraft:blindness",
+              "minecraft:hunger",
+              "minecraft:weakness",
+              "minecraft:poison",
+              "minecraft:wither",
+              "minecraft:levitation",
+              "minecraft:unluck",
+              "minecraft:darkness",
+              "sourceofmystery:domain_binding"
+            ],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 6,
+            "item": "air",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          }
+        ],
+        "master_volume": 0.0,
+        "shader_enabled": false,
+        "real_two_client_multiplayer": false,
+        "client_flame_predicates_and_equipment_sync": true,
+        "hud": [
+          {
+            "stage": 7,
+            "health": 120.0,
+            "max_health": 120.0,
+            "health_per_gem": 10,
+            "absorption": 0.0
+          },
+          {
+            "stage": 8,
+            "health": 65.0,
+            "max_health": 120.0,
+            "health_per_gem": 10,
+            "absorption": 0.0
+          },
+          {
+            "stage": 9,
+            "health": 220.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 0.0
+          },
+          {
+            "stage": 10,
+            "health": 220.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 0.0
+          },
+          {
+            "stage": 11,
+            "health": 47.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 0.0
+          },
+          {
+            "stage": 12,
+            "health": 220.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 30.0
+          },
+          {
+            "stage": 13,
+            "health": 20.0,
+            "max_health": 20.0,
+            "health_per_gem": 0,
+            "absorption": 0.0
+          }
+        ]
+      },
+      "glint_changed_pixels": 667,
+      "screenshots": [
+        {
+          "file": "00-fire-first.png",
+          "sha256": "9ba74b8727e1cc5d7b2f99b1e55a69c4c0105469f90d3b86fec158e862e067f7"
+        },
+        {
+          "file": "00-fire-third.png",
+          "sha256": "05b6388cd85df9ab2471339a16790e855ee8bc7421e2195d0e2f98e5f4a26643"
+        },
+        {
+          "file": "00-lava-first.png",
+          "sha256": "d923a2de9d4efc064486f2680588360cccfafb060b5913a861d88a9cecb3001a"
+        },
+        {
+          "file": "01-fire-first.png",
+          "sha256": "aa7dccc8ca3f25716be44fcb2f5088898869d23a13cb07790387b2a8bfb585d8"
+        },
+        {
+          "file": "01-fire-third.png",
+          "sha256": "71833e2f61e1aaed59e7442154a0da36392ea393a72c9427ecb9319397533443"
+        },
+        {
+          "file": "01-lava-first.png",
+          "sha256": "f27e22cc34ef381f0ce8f0dac317d34f852499ca749e2181146879a137929b02"
+        },
+        {
+          "file": "02-fire-first.png",
+          "sha256": "44bfd29c44b4c43a6b76c475aa32b6811fad5838b2b62378d02875c88c276825"
+        },
+        {
+          "file": "02-fire-third.png",
+          "sha256": "1d5e9aabb48b931a400b0aee730ed582cd688cf3746dabced5578d7798606a51"
+        },
+        {
+          "file": "02-lava-first.png",
+          "sha256": "2d47c49bd52195565440d8ac0b4dcb6c5e9f2307ab5a3b01ea118cb4fbc714a9"
+        },
+        {
+          "file": "03-fire-first.png",
+          "sha256": "bfd62f09de5985e2fd700c14cce742eb686438256857e5d1c1e69285a7508760"
+        },
+        {
+          "file": "03-fire-third.png",
+          "sha256": "d077b9d83b136c1b1b75fa4acc5f80167692787e5e45cf3563225772f1161702"
+        },
+        {
+          "file": "03-lava-first.png",
+          "sha256": "20fb48a15ebe50124b3af368fe5a79ee30c710b2674369a2df5b67e55ecea656"
+        },
+        {
+          "file": "04-fire-first.png",
+          "sha256": "fd07e866a3a6e24aa417e4877a847e7e6d2a85e01c74c3ee06d103c9aa14c3f4"
+        },
+        {
+          "file": "04-fire-third.png",
+          "sha256": "0efeb41ee5ddfa5493653fa3f2b63d244b735cf19d0a6a29e93873e0102b81b7"
+        },
+        {
+          "file": "04-lava-first.png",
+          "sha256": "2effa935b28a86edf3c9fbaea2ba138be03f82db27010af27dcf720682f8d035"
+        },
+        {
+          "file": "05-fire-first.png",
+          "sha256": "f82ccf4df35410275f77b1cb817ab6a072eac33c21866d441803e364a41c9cf1"
+        },
+        {
+          "file": "05-fire-third.png",
+          "sha256": "9477b1a57e85c6e44f679defe52d02ca572865098b60b32ea2e0184de603079c"
+        },
+        {
+          "file": "05-lava-first.png",
+          "sha256": "6e1e88bc4a317a1f143239cd61b5fb6d830e6475a0edee668a32902105d5b11a"
+        },
+        {
+          "file": "06-fire-first.png",
+          "sha256": "0ddda1d0b65c60a7e3d1e62fbce69eb409462d841adf0aae58bc8e91ff27208a"
+        },
+        {
+          "file": "06-fire-third.png",
+          "sha256": "863f2c69bffc30ae95f4b358b3e091411dadab5639d0e1e20311621b06c1ee65"
+        },
+        {
+          "file": "06-lava-first.png",
+          "sha256": "1710aad5019bcd422546638915cc4c2288b1fd92d72a61016b54d94f0f61d540"
+        },
+        {
+          "file": "07-hud.png",
+          "sha256": "f08c08c638772fe72896f9b5673704ab54d4fe06bdc7ec5ab91487908916eb0d"
+        },
+        {
+          "file": "08-hud.png",
+          "sha256": "1c8cebe8f0c950ee0a52412cd1125a0ad4f27ddb65d9cba06fde9535dd216e67"
+        },
+        {
+          "file": "09-hud.png",
+          "sha256": "9723b65bcde63edfd717e693d83d3fab831c7f47620b9cd0b126f1b206d94b9f"
+        },
+        {
+          "file": "10-hud.png",
+          "sha256": "a47430e3fede5bfa4f4b10d9361c71e3f49d61e3012302bc737d9a8746683e32"
+        },
+        {
+          "file": "11-hud.png",
+          "sha256": "d00830e7f2b78c2df72199cefbac1832058a6d7f2d4a548bd79ece25ab349000"
+        },
+        {
+          "file": "12-hud.png",
+          "sha256": "f4605c1eae4efa02b0cca22c87711a75a2c3ec3ac9b22c43561c7c5b225a8899"
+        },
+        {
+          "file": "13-hud.png",
+          "sha256": "5a2c6d3483d9b4943dffada0726e11cb983e7711ccb6f51d1816fce95146c853"
+        }
+      ]
+    },
+    {
+      "run": "build/armor-immunity-smoke/faceted-shader",
+      "checks": {
+        "tiers": [
+          {
+            "tier": 0,
+            "item": "air",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 1,
+            "item": "mystery_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 2,
+            "item": "spirit_source_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 3,
+            "item": "dark_source_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [
+              "minecraft:wither"
+            ],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 4,
+            "item": "origin_dragon_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [
+              "sourceofmystery:extreme_freeze",
+              "minecraft:slowness",
+              "minecraft:mining_fatigue",
+              "minecraft:instant_damage",
+              "minecraft:nausea",
+              "minecraft:blindness",
+              "minecraft:hunger",
+              "minecraft:weakness",
+              "minecraft:poison",
+              "minecraft:wither",
+              "minecraft:levitation",
+              "minecraft:unluck",
+              "minecraft:darkness",
+              "sourceofmystery:domain_binding"
+            ],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 5,
+            "item": "divine_blessing_chestplate",
+            "existing_states_cleaned": true,
+            "denied_effects": [
+              "sourceofmystery:extreme_freeze",
+              "minecraft:slowness",
+              "minecraft:mining_fatigue",
+              "minecraft:instant_damage",
+              "minecraft:nausea",
+              "minecraft:blindness",
+              "minecraft:hunger",
+              "minecraft:weakness",
+              "minecraft:poison",
+              "minecraft:wither",
+              "minecraft:levitation",
+              "minecraft:unluck",
+              "minecraft:darkness",
+              "sourceofmystery:domain_binding"
+            ],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          },
+          {
+            "tier": 6,
+            "item": "air",
+            "existing_states_cleaned": true,
+            "denied_effects": [],
+            "damage_feedback_and_energy_rules": true,
+            "live_fire_and_lava_contact": true
+          }
+        ],
+        "master_volume": 0.0,
+        "shader_enabled": true,
+        "real_two_client_multiplayer": false,
+        "client_flame_predicates_and_equipment_sync": true,
+        "hud": [
+          {
+            "stage": 7,
+            "health": 120.0,
+            "max_health": 120.0,
+            "health_per_gem": 10,
+            "absorption": 0.0
+          },
+          {
+            "stage": 8,
+            "health": 65.0,
+            "max_health": 120.0,
+            "health_per_gem": 10,
+            "absorption": 0.0
+          },
+          {
+            "stage": 9,
+            "health": 220.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 0.0
+          },
+          {
+            "stage": 10,
+            "health": 220.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 0.0
+          },
+          {
+            "stage": 11,
+            "health": 47.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 0.0
+          },
+          {
+            "stage": 12,
+            "health": 220.0,
+            "max_health": 220.0,
+            "health_per_gem": 20,
+            "absorption": 30.0
+          },
+          {
+            "stage": 13,
+            "health": 20.0,
+            "max_health": 20.0,
+            "health_per_gem": 0,
+            "absorption": 0.0
+          }
+        ]
+      },
+      "glint_changed_pixels": 314,
+      "screenshots": [
+        {
+          "file": "00-fire-first.png",
+          "sha256": "6227fd8af9e3a5ff9fde2c63bf1e7c0f6d4c377e37ad352d1300dc978713f050"
+        },
+        {
+          "file": "00-fire-third.png",
+          "sha256": "add97c8a9d5ef4fc36510328a447e30fc1e6adc27945ffa7444d260b4c4d232e"
+        },
+        {
+          "file": "00-lava-first.png",
+          "sha256": "3815aec1dc0a2bfa8125a4ef475796431ff5b852e868e0965a690cb0bd48a9f9"
+        },
+        {
+          "file": "01-fire-first.png",
+          "sha256": "91e1f16f9a7ce34e5211a93b62695055bf65176852cac1af87146e2ba82adce8"
+        },
+        {
+          "file": "01-fire-third.png",
+          "sha256": "297c0db875fc8934dac4e07074b44a8e1c655cb865055761d4d38234d7e6d0eb"
+        },
+        {
+          "file": "01-lava-first.png",
+          "sha256": "4445f5843ad5a7bc776353a9ab254e4e056f872d0b77154fff813d1f1eefd324"
+        },
+        {
+          "file": "02-fire-first.png",
+          "sha256": "f0713cf86bc3f87e5ffc530627e25c23259c152c99ddffbd2a6ba3a4ff53f58a"
+        },
+        {
+          "file": "02-fire-third.png",
+          "sha256": "563bd8efa8a23f107d180a6a5093b56154ea0b65aae21d2454e6ea772039bdcf"
+        },
+        {
+          "file": "02-lava-first.png",
+          "sha256": "2e12f42188379032f8c00501f387ad4038b5537a50bd0bc4c39ee6ae06d19d6c"
+        },
+        {
+          "file": "03-fire-first.png",
+          "sha256": "15319690b9389b2f558e1bce6ef302a6693cf348d7135cce61687c34482d063b"
+        },
+        {
+          "file": "03-fire-third.png",
+          "sha256": "b4013072c004c9fde3f5929bc82e4b35d3d8900ec68b25fee7b89993f6ab6c28"
+        },
+        {
+          "file": "03-lava-first.png",
+          "sha256": "ad8b92929e1995958c31cdfba6a993c0ba712d81e5fafa59ed8ff651b0b5d378"
+        },
+        {
+          "file": "04-fire-first.png",
+          "sha256": "dac751405ee97390d200e6981356d3a9c24d113fbbb70d067dc194767bd8e8c7"
+        },
+        {
+          "file": "04-fire-third.png",
+          "sha256": "795540e7632c831a01058d6af5f358f98f3af5d081a8e97dabf32d34de3c39e2"
+        },
+        {
+          "file": "04-lava-first.png",
+          "sha256": "f75062e2835521fe0d378dff47cfa44ebf7c65b76c4902a08843777aaefa4114"
+        },
+        {
+          "file": "05-fire-first.png",
+          "sha256": "c17bd116cfa049720d7b912858c4ffd1fe5f93c43d62962db0cccb549aa96da0"
+        },
+        {
+          "file": "05-fire-third.png",
+          "sha256": "a71b5a688da6ebadbe20e953b54aa945ebdcd32798b28fcacde21defe4813d32"
+        },
+        {
+          "file": "05-lava-first.png",
+          "sha256": "361aaa7a51a40de6141ac3f34df2ee68ea290cc5aff8acabf4f79e31723eaa8c"
+        },
+        {
+          "file": "06-fire-first.png",
+          "sha256": "7e5f29c74601edebcb6e52bb63e328b994f6f7d297dac0002e1802240ef39241"
+        },
+        {
+          "file": "06-fire-third.png",
+          "sha256": "3c0a8295a369d5ed209da0b507d65e2527c18de5f716d9500bf495304daeb6e1"
+        },
+        {
+          "file": "06-lava-first.png",
+          "sha256": "1696aec7d626995258ab67b2efa018344c66dcbd1d53509976b3fbfbb536c1cf"
+        },
+        {
+          "file": "07-hud.png",
+          "sha256": "eea2b14c59aba0613c0c0e026f5f32fa6f1cfd41d3dd0f8cd7439a1395cd2edf"
+        },
+        {
+          "file": "08-hud.png",
+          "sha256": "e6d9136ddb1a4d9c4cd18a6f5ebc418734a32dbddee7b1a59561aef86f97ae94"
+        },
+        {
+          "file": "09-hud.png",
+          "sha256": "523a208bf6b5dca4170d8800d4eb7311f19e802feed83ac9a5f6655b07a792b1"
+        },
+        {
+          "file": "10-hud.png",
+          "sha256": "ef3b8c13a17504073c3116100a9636e1fd5cdf0c71ef00613aeefd64552d43ab"
+        },
+        {
+          "file": "11-hud.png",
+          "sha256": "a90968977e9bf538da3381685ab928b11d89f680e47596df8e7257a71bc2a61f"
+        },
+        {
+          "file": "12-hud.png",
+          "sha256": "40094b0effa1e9e5c689925ad6333062cc077f332fa4c51bf7202115ed823aed"
+        },
+        {
+          "file": "13-hud.png",
+          "sha256": "ca707bab966544954c707b02b1461d27187430251533f43f8eafa9ab2fdb6e63"
+        }
+      ]
+    }
+  ],
+  "installed": false,
+  "pushed_to_github": false,
+  "limits": [
+    "Automated silent isolated integrated-client tests; user appearance approval remains pending.",
+    "No dedicated server, real two-client multiplayer or complete modpack acceptance.",
+    "Facets create a 3D appearance in the 2D HUD; health values and gameplay behavior are unchanged.",
+    "Existing Forge/Oculus/Embeddium and copied-world/offline-profile warnings remain."
+  ]
+}

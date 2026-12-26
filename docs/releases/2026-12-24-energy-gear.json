@@ -1,0 +1,63 @@
+{
+  "sha256": "5cae372e1421613d7c1fcf2c511a9f04343a1e809bfc2d548a2c1b5e8a0e234e",
+  "size": 76680020,
+  "clients": [
+    {
+      "label": "glint-native",
+      "shaders": false,
+      "production_match": true,
+      "assertions": 104
+    },
+    {
+      "label": "glint-shader",
+      "shaders": true,
+      "production_match": true,
+      "assertions": 104
+    }
+  ],
+  "production_entries": 1005,
+  "prior_jar": "97672c8a7a2b9e2104d9e77d5141f48c96f24182ad35e70ce1b9fb4acf9f95c3",
+  "changed_entries": [
+    "assets/sourceofmystery/lang/en_us.json",
+    "assets/sourceofmystery/lang/zh_cn.json",
+    "com/sourceofmystery/client/ClientModEvents.class",
+    "com/sourceofmystery/config/MysteryConfig.class",
+    "com/sourceofmystery/entity/AbyssOrb$1.class",
+    "com/sourceofmystery/entity/AbyssOrb$Phase.class",
+    "com/sourceofmystery/entity/AbyssOrb.class",
+    "com/sourceofmystery/entity/DivineHeavenlyDaoBoss$1.class",
+    "com/sourceofmystery/entity/DivineHeavenlyDaoBoss$Skill.class",
+    "com/sourceofmystery/entity/DivineHeavenlyDaoBoss.class",
+    "com/sourceofmystery/entity/DragonSoulBoss$1.class",
+    "com/sourceofmystery/entity/DragonSoulBoss$Afterimage.class",
+    "com/sourceofmystery/entity/DragonSoulBoss$Attack.class",
+    "com/sourceofmystery/entity/DragonSoulBoss$State.class",
+    "com/sourceofmystery/entity/DragonSoulBoss.class",
+    "com/sourceofmystery/item/ChestplateEffectHandler.class",
+    "com/sourceofmystery/item/DimensionBreakerStaffItem.class",
+    "com/sourceofmystery/item/MysteryChestplateItem.class",
+    "com/sourceofmystery/item/MysterySwordItem.class",
+    "com/sourceofmystery/network/ModNetwork.class",
+    "sourceofmystery.mixins.json",
+    "sourceofmystery.refmap.json"
+  ],
+  "added_entries": [
+    "com/sourceofmystery/client/EnergyShieldLayer.class",
+    "com/sourceofmystery/item/EnergyCombat.class",
+    "com/sourceofmystery/item/GearTooltips.class",
+    "com/sourceofmystery/mixin/ArmorPushImmunityMixin.class",
+    "com/sourceofmystery/mixin/PrimarySwordHitMixin.class",
+    "com/sourceofmystery/network/ShieldSyncPacket.class"
+  ],
+  "bilingual_keys": 19,
+  "artifact": "sourceofmystery-energy-gear-5cae372e1421.jar",
+  "date": "2026-12-24",
+  "protocol": "19",
+  "installed": false,
+  "dedicated_server": false,
+  "two_clients": false,
+  "physical_input": false,
+  "source": "docs/ENERGY_GEAR.md",
+  "evidence": "build/energy-gear",
+  "combat_regression": "build/combat-expansion-smoke/energy-gear-regression/combat-verification.json"
+}

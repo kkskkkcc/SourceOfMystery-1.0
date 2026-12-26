@@ -26,6 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = SourceOfMystery.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
     @SubscribeEvent public static void divineMaterials(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event){
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EnergyShieldLayer::reload);
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)manager->{DivineThroneMaterial.invalidate();StaffArcaneMaterial.invalidate();});
     }
     @SubscribeEvent public static void setupMenus(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
@@ -65,6 +66,7 @@ public class ClientModEvents {
         for (String skin : event.getSkins()) {
             PlayerRenderer renderer = event.getSkin(skin);
             addHalo(renderer);
+            if (renderer != null) renderer.addLayer(new EnergyShieldLayer(renderer, "slim".equals(skin)));
         }
         addHalo(event.getRenderer(EntityType.ARMOR_STAND));
     }

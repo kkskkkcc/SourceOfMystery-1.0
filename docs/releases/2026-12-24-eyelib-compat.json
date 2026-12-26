@@ -1,0 +1,76 @@
+{
+  "original_sha256": "5cae372e1421613d7c1fcf2c511a9f04343a1e809bfc2d548a2c1b5e8a0e234e",
+  "sha256": "3cba3e2d989e1002b963ff4fdfab4aa5201895812913f0f170852315f587d18a",
+  "size": 76680927,
+  "added": [
+    "com/sourceofmystery/mixin/EyeLibTargetMixin.class"
+  ],
+  "changed": [
+    "sourceofmystery.mixins.json"
+  ],
+  "runs": {
+    "before-1": {
+      "mods": 5,
+      "master": 0.0,
+      "forge": "47.4.21",
+      "java": "21.0.3",
+      "eyelib": "21.1.14",
+      "living": true,
+      "baseline": "TRANSFORMER/eyelib@21.1.14/io.github.tt432.eyelib.capability.ExtraEntityUpdateData.update(ExtraEntityUpdateData.java:77) class net.minecraft.world.entity.ExperienceOrb cannot be cast to class net.minecraft.world.entity.LivingEntity (net.minecraft.world.entity.ExperienceOrb and net.minecraft.world.entity.LivingEntity are in module minecraft@1.20.1 of loader 'TRANSFORMER' @17fede14)",
+      "production_files_matched": 1005
+    },
+    "fixed-1": {
+      "mods": 5,
+      "master": 0.0,
+      "forge": "47.4.21",
+      "java": "21.0.3",
+      "eyelib": "21.1.14",
+      "living": true,
+      "orb": true,
+      "invalid_ticks": 60,
+      "reacquired": true,
+      "production_files_matched": 1006
+    },
+    "pack-2": {
+      "live_guardian_ticks": 220,
+      "mods": 155,
+      "master": 0.0,
+      "forge": "47.4.21",
+      "java": "21.0.3",
+      "eyelib": "21.1.14",
+      "living": true,
+      "orb": true,
+      "invalid_ticks": 60,
+      "reacquired": true,
+      "production_files_matched": 1006
+    },
+    "absent-1": {
+      "mods": 4,
+      "master": 0.0,
+      "forge": "47.4.21",
+      "java": "21.0.3",
+      "absent": true,
+      "production_files_matched": 1006
+    },
+    "earlier-1": {
+      "mods": 5,
+      "master": 0.0,
+      "forge": "47.4.21",
+      "java": "21.0.3",
+      "eyelib": "21.1.14",
+      "living": true,
+      "baseline": "TRANSFORMER/eyelib@21.1.14/io.github.tt432.eyelib.capability.ExtraEntityUpdateData.update(ExtraEntityUpdateData.java:77) class net.minecraft.world.entity.ExperienceOrb cannot be cast to class net.minecraft.world.entity.LivingEntity (net.minecraft.world.entity.ExperienceOrb and net.minecraft.world.entity.LivingEntity are in module minecraft@1.20.1 of loader 'TRANSFORMER' @1e7f19b4)",
+      "production_files_matched": 999
+    }
+  },
+  "earlier_sha256": "97672c8a7a2b9e2104d9e77d5141f48c96f24182ad35e70ce1b9fb4acf9f95c3",
+  "source_save_checks": {
+    "level.dat": true,
+    "r.0.0.mca": true
+  },
+  "other_mod_jars_matched": 147,
+  "artifact": "sourceofmystery-eyelib-compat-3cba3e2d989e.jar",
+  "installed": false,
+  "tested_on_save_copy": true,
+  "settings": "Isolated offline client with default pack configs, separate test player. No multiplayer verification."
+}

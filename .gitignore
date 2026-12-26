@@ -79,4 +79,6 @@ __pycache__/
 
 # Runtime asset attribution belongs with the distributed textures.
 !src/main/resources/**/CREDITS.txt
+!src/main/resources/META-INF/licenses/*.txt
+!src/main/resources/assets/sourceofmystery/kenney-particle-pack.txt
 tools/gear/out/

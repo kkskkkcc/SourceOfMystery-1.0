@@ -2,7 +2,6 @@ package com.sourceofmystery.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.sourceofmystery.client.TangDaoPresentation;
-import com.sourceofmystery.item.ModItems;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,12 +22,13 @@ public abstract class TangDaoHeldLayerMixin {
                                  HumanoidArm arm, PoseStack poses, MultiBufferSource buffers, int light,
                                  CallbackInfo ci) {
         if (!(entity instanceof AbstractClientPlayer player) || arm != player.getMainArm()
-                || !stack.is(ModItems.TANG_DAO.get()) || player.isInvisible() || player.isSleeping()) return;
+                || !TangDaoPresentation.supports(stack) || player.isInvisible() || player.isSleeping()) return;
         if (((ItemInHandLayer<?, ?>) (Object) this).getParentModel() instanceof PlayerModel<?> model) {
-            TangDaoPresentation.renderHipScabbard(player, model, stack, poses, buffers, light);
-            if (TangDaoPresentation.thirdPersonActive(player)) {
+            if (TangDaoPresentation.canPoseHeldWeapon(player)) {
                 TangDaoPresentation.renderThirdPerson(player, model, stack, poses, buffers, light);
                 ci.cancel();
+            } else {
+                TangDaoPresentation.renderHipScabbard(player, model, stack, poses, buffers, light);
             }
         }
     }

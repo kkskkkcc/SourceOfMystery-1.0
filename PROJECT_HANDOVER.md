@@ -845,3 +845,84 @@ MASTER=0；只跑隔离原生单客户端，Oculus/Embeddium存在但未开光�
 用户授权上传当前项目进度。已先fetch确认origin/main与本地基线d572ddd一致，无需合并；将炼金术士台、此前未提交的时间/东方/领域/环境队列/陨灭杀/守护灵修复及对应资源、测试和文档一并提交为f8f1fbfca866dc6370ae61d66ee1868a280263ac，共112个文件。已成功普通推送origin/main，没有强推。仓库 https://github.com/kkskkkcc/SourceOfMystery-1.0 。本节取代前文“未提交/未推送”的当时状态；历史发布JSON中的pushed_to_github字段保留为生成时快照。
 
 本次仅Git同步，没有重新游戏测试、安装到正式实例或发布GitHub Release。仍使用前次构建和静音实机验证的df23c044ebe6候选（协议17）；build/安装包/隔离世界/日志保持本地忽略，生产源码和运行资源已入库。此后的文档同步提交只记录本次上传状态，不改变模组产物。
+
+
+## 2026-11-15：Boss双新招、卫星AOE与三档远程防御
+
+用户连续要求已一并完成：暗源胸甲远程基础伤害乘0.75、击退抗性0.25；始源龙甲乘0.5、抗性0.5（替代原全投射物免疫）；神威天佑免费免疫远程攻击并完全抵抗普通/原版爆炸击退，零能量仍有效，其他伤害的既有能量抵挡规则保持。ChestplateEffectHandler用伤害标签/Projectile识别远程，提供sourceofmystery:ranged_attack标签兼容未使用Projectile的模组攻击；MysteryArmorMaterial提供原生属性，不叠临时buff。ExplosionKnockbackMixin同时缩放服务端新增速度和发送给玩家的爆炸冲量，保留原有运动速度；不是每tick清速度的做法。工具提示同步。
+
+SatelliteAttackHandler统一三档1/2/5颗攻击卫星。每个原有攻击脉冲对主目标与其周围3格内有效敌人各打一次完整伤害，按碰撞箱中心三维距离；COMMON配置satellites.splashRadius默认3，0关闭溅射。各卫星独立计算且可叠加，不额外扣能量，沿用怪物/反击/PvP/队伍/宠物规则，不递归触发AOE。原有卫星外观、渐隐、出击时长/冷却/费用保持。
+
+OutsiderEntity新增状态9裂空横扫、10虚空剑气，OutsiderSpell新增种类6/7。横扫1秒预警后以水平前方150度/三维7.5格半径打100近战基础伤害一次，2.1秒恢复；先细弧后紫黑裂口亮边，按视线挡墙。剑气1.2秒发射、1.25格/tick、最多56格，对沿途每个实体打80一次，可穿透多实体但碰方块消失且不拆地形，2.6秒动作恢复。用整个截面连续扫掠及9条障碍射线；发射/瞄准高度避免矮目标提前擦地。横扫以水平朝向限制正背面，处理高空向下斩时三维锥绕背的问题；选招距离与实际中心距离一致。
+
+新招加入有距离偏好的普通选招并避免连续同招；先保留原陨灭杀权重机会，再分配普通招式，保留70%血量门槛/120秒及二阶段90秒冷却与旧仪式。新横扫为Boss直接近战来源，剑气及旧法球加入投射物标签，能正确套用胸甲远程防御。网络协议18，客户端/服务端均须同版。
+
+两段新身体与表情动画沿用已授权PMX骨骼和原有动作，60FPS采样、归一化四元数与时间平滑，独立法杖骨骼按固定右手握持变换重算（误差小于1e-4）；新clip由OutsiderRenderer加载。原模型网格、所有既有动作二进制、头发/衣服/胸部动力学class逐字节保持。生成器tools/outsider/build_blade_motions.py，源数组/二进制/核验与新截图在集中建模目录modeling/outsider_blade_skills；没有付费云任务。采样60FPS不等于游戏锁60帧，外观仍待用户验收。
+
+最终离线build shaderCheckJar compileGameTestJava成功（build/combat-expansion/build-final.log）。同一个最终生产版本分别跑frontal-final-native及frontal-final-shader（Oculus+Complementary Reimagined）真实静音集成客户端，均COMBAT_EXPANSION_OK，MASTER=0。检查四档含裸装对照：远程伤害事件比值1/0.75/0.5/0、原生击退抗性0/0.25/0.5/1、爆炸玩家包缩放1/0.75/0.5/0与神威服务端无爆炸冲量、零能量免疫和脱下无残留。真实卫星控制器同一脉冲让主/邻敌分别受10/30/100，范围外/中立/宠物/队友不伤。新/旧选招与陨灭杀门槛/冷却探针、横扫预警/正面/背后/距离及高空正背面、剑气预警/穿透两实体各80一次/墙与宽度/不拆方块/动作恢复全部通过。两轮各5张原生截图已检查，模型/空间裂口/剑气都可见，没有GL错误。未跑完整整合包、独立服务器或真实双客户端；AI候选用受控服务端探针，不是完整自然战斗频率或旧陨灭杀完整CG重测。没有主观听音验收。
+
+首次initial-native夹具错误地把驯服后狼的血量上限当作2000，已改按实际最大血量检查；native-test-fix暴露剑气擦地问题后已修。中间final-native/final-shader通过后静态复核发现空中横扫绕背风险，再修正并完整重跑上述frontal最终两轮。旧日志/失败和中间证据保留，不把中间包当最终交付。
+
+最终候选build/combat-expansion/sourceofmystery-combat-expansion-614e1946cc90.jar，57,688,731字节，SHA256 614e1946cc9089a785196e19ccaebc2c74f85c50b143adac3f5d519bdd969282，build/libs同内容。931生产条目与最终两次实测包完全一致；相对df23c044ebe6基线无删除，旧非语言资产397条保持，旧语言键和Mixin映射保持，新增项/修改class按清单审计，夹具不入生产包。工具tools/outsider/audit_combat_expansion.py，完整回执build/combat-expansion/release-verification.json及docs/releases/2026-11-15-combat-expansion.json；说明docs/ARMOR_RANGED_AND_SATELLITES.md和docs/OUTSIDER_COMBAT.md。两套5张预览及SHA清单在上述集中建模目录export/preview-20261115-native与preview-20261115-shader。
+
+本次未安装到正式实例，未提交或推送GitHub。源码基线仍780b215，本地新改动待用户后续同步指令。原注册/战斗源码备份build/combat-expansion/source-before.zip，其他原文件也可从基线Git恢复；不覆盖此前炼金台或法杖候选。现有模板映射、API弃用和Embeddium/Oculus警告仍在，不宣称日志零警告。
+
+## 装备免疫与高阶生命 HUD（2026-11-17）
+
+已将已有被动伤害免疫提前至 LivingAttackEvent，避免受伤动画/声音/无敌帧等反馈；用 MobEffectEvent.Applicable 拒绝各档原有免疫状态，并在玩家 tick 开始/结束清理穿甲前状态。灵源及以上通过 ArmorFireImmunityMixin 接入原版 fireImmune，客户端/服务端一致，不着火、不显示第一/第三人称燃烧；地面火方块照常可见。保留各档原有伤害范围、远程减伤和神威付费抵伤规则，没有赋予全伤害无敌或更改游戏模式。
+
+始源龙甲底部保留 20 血红心，上方一行 10 颗橙色菱形，每颗 10 血；神威上方 10 格黑色生命格，每格 20 血，填充部分有紫色斜向流光。护甲由 Forge leftHeight 排在上行之上，部分血量按比例填充，吸收生命为额外金色行；卸甲恢复原版。像素掩码批量提交。未改实际生命属性、护甲属性或网络协议，仍为18。
+
+最终 build/armor-immunity/build-batched-final.log 离线 build shaderCheckJar 通过。同一最终生产包在 batched-final-native / batched-final-shader 两轮真实静音隔离客户端均 ARMOR_IMMUNITY_OK：裸装/五档/卸甲对照、实际火/岩浆接触、免疫无 hurtTime/hurtDuration/无敌帧/血量/击退反馈、零能量被动免疫、14 个注册 HARMFUL 状态（含2个领域状态）全部拒绝、益处/中性效果保留、客户端火焰判定、装备前状态清理及血条真实布局/卸甲恢复。HUD 检查 120/65、220/47 血和30吸收；原生截图共每轮28张，已查看高阶 HUD 和部分生命，像素审计确认橙/黑色及流光两时刻变化。自动化验收不等于物理输入或用户外观确认，未跑完整整合包、独立服务端或真实双客户端。
+
+候选 build/armor-immunity/sourceofmystery-armor-immunity-hud-1a5d3557989b.jar，57,694,450 字节，SHA256 1a5d3557989bd12f35cbb0ac8b274c73f518f5079c2c69c5a318544201dc1336。933 个生产条目与两轮实测包逐字节一致；相对11月15日614e1946cc90候选，仅更新胸甲效果class/Mixin配置/映射并新增HUD与火免Mixin两class，所有已有资产保持、无删除、无测试夹具混入。基线包 before-immunity.jar、最终源码 source-final.zip、构建/运行日志与 release-verification.json 在同目录；说明 docs/ARMOR_IMMUNITY_AND_HEALTH_HUD.md，审计 tools/outsider/audit_armor_immunity.py，发布回执 docs/releases/2026-11-17-armor-immunity-hud.json。
+
+首次审计辅助脚本对 HARMFUL 数量错误假设为至少18；实际注册类别为14，完整客户端逐项类别检查已通过，辅助审计改为精确14项集合后通过。首次及批量绘制前的测试目录保留。复制测试存档的旧注册映射提示、Forge/Mixin弃用和Oculus/Embeddium警告、离线角色皮肤认证警告仍在，不宣称日志零错误。未替换正式实例、未提交或推送；候选包含上述11月15日既有未发布战斗更新。
+
+## 立体生命宝石与原版剑持握对齐（2026-11-18）
+
+用户否定初版菱形外观，改用FacetedHealthGem绘制32单位切面：凸起中心、明暗侧面、边缘高光与偏移投影；黑色神威格有斜切边、暗核和受填充范围裁切的流动紫光。7.5 GUI像素内绘制，保留10/20血、部分填充和原布局。faceted-native / faceted-shader 每轮28张静音隔离截图和既有免疫/HUD检查通过；仅改HUD class并新增切面class，独立候选19bd0a6abd86，回执docs/releases/2026-11-18-faceted-health.json。
+
+随后用户要求修复持握与大小，并明确“放大不是缩小、刀锋朝外、握持视角与模型角度参考原版剑”。最终五把剑的四套手持显示参数逐字段采用本地Minecraft1.20.1 item/handheld（原版钻石剑）；SwordItemRenderer把沿+Y的Geo模型旋转-45°映射到原版斜向剑轴，将geo Y=-4握柄对齐原版物品坐标(3.5,3.5)的握持点，消除Gecko的0.01Y偏移。仅在手持且非重绘时补偿，避免发光层重复变换。围绕握柄统一0.70几何缩放，与原版参数组合后第一人称0.476（原0.36，增32.2%）、第三人称0.595（原0.5，增19%）。GUI/掉落/展示参数、法杖/胸甲渲染和玩法属性不变。
+
+build/weapon-visual/build-vanilla-aligned.log离线build shaderCheckJar通过，最终夹具日志build-final-fixture.log通过。final-native（1280×800）与final-shader（1905×1016）静音隔离客户端均WEAPON_VISUAL_OK，各29张原生截图：五剑左右手、双持、第三人称、挥动、背包、四种原版钻石剑参照，及同手臂姿势的盔甲架侧面对比（左原版、右模组）。实际烘焙顶点/UV导出回算原版长轴(0.7071,0.7071,0)，确认坐标补偿；已查看第一人称和侧面对照。真实客户端自动控制与截图不是物理输入或用户外观验收，未跑完整整合包/独立服务器/真实双客户端。
+
+最终组合候选build/weapon-visual/sourceofmystery-vanilla-sword-handling-0b29d80a8464.jar，57,699,220字节，SHA256 0b29d80a84647820623949d7e81845a4db0c306556897ba4f2c9a508d0e26c7f。相对19bd立体宝石候选只改gear_sword_display.json和GearClient$2.class，新增SwordItemRenderer.class，其余条目无变更；生产内容与两轮实测包逐字节相同，已有几何、贴图、免疫逻辑和HUD保持。audit_sword_handling.py、release-verification.json、source-final.zip及原始显示参数/构建/运行日志在build/weapon-visual；说明docs/SWORD_HANDLING.md，发布回执docs/releases/2026-11-18-sword-handling.json。用户原始截图保存在集中建模目录modeling/weapon_handling/reference。没有云端生成费用。
+
+夹具初轮baseline-native因客户端热栏选择不同步而错误显示同一把剑，baseline-fixed-native已修；adjusted-native第13场景暴露截图跨阶段竞态，已加截图完成握手，后续原版参照/最终两轮通过。旧目录与崩溃报告保留，排除中间方案与夹具结果。正式实例未替换，未提交/推送；用户外观确认仍待定。配置弃用、Oculus/Embeddium、隔离复制存档注册映射及离线皮肤认证提示仍存在，不宣称日志零错误。
+
+## 神秘之能护盾、剑增伤开关与免击退（2026-12-24）
+
+三甲按最终扣血结算，紫 / 橙 / 淡白护盾每点消耗 100 / 10 / 10。神威天佑的整击抵挡只在致死时优先尝试。三把高阶剑默认关闭，右键切换并按物品保存，按 100 / 10 / 1 逐点补至足以击杀或能量不足。神威天罚关闭增伤仍可召雷。补齐 11 件装备及武器的中英文提示，神威天佑额外免疫直接推力及模组 Boss 攻击击飞。协议 19，联机两端一起更新。具体规则与复测见 docs/ENERGY_GEAR.md。
+
+候选 build/energy-gear/sourceofmystery-energy-gear-5cae372e1421.jar，SHA256 5cae372e1421613d7c1fcf2c511a9f04343a1e809bfc2d548a2c1b5e8a0e234e。Forge 47.4.20 静音隔离客户端 glint-native、glint-shader 各 104 项通过，各 11 张原生截图，正式包 1005 个文件与两轮测试包对应内容逐字节一致。截图在各自 screenshots 内。早期 native-1/2/3 受测试姿态、出生保护、空世界坠落死亡界面干扰，toggle-native 为调光前版本，均不用于最终验收。现用游戏实例缺少原测试依赖，从之前隔离测试目录读取。未安装到正式实例，未测试真实双客户端、独服或物理按键。发布回执 docs/releases/2026-12-24-energy-gear.json。
+
+原战斗回归 COMBAT_EXPANSION_OK，含击退抗性、爆炸冲量、卸甲恢复和卫星测试，记录见 build/combat-expansion-smoke/energy-gear-regression/combat-verification.json。
+
+## EyeLib 守护之灵目标兼容修复（2026-12-24）
+
+EyeLib 21.1.14 在 ExtraEntityUpdateData.update 第 77 行把经验球强转为生物。仅在客户端该查询处将非生物视为无目标，保留正常重锁和原装备逻辑。原版号 1.0.0，协议 19 未变。交付 build/eyelib-compat/sourceofmystery-eyelib-compat-3cba3e2d989e.jar，校验与复测记录见 docs/releases/2026-12-24-eyelib-compat.json。按用户要求未安装。
+
+Forge 47.4.21、Java 21.0.3 隔离客户端在当前包和本地装备改动前版本上均能用经验球目标复现异常。修复后最小环境、无 EyeLib 环境、147 个其他模组 JAR 与原存档副本的隔离环境通过。副本使用独立配置及离线玩家，附近守护之灵运行 220 刻，另用测试实体验证经验球、箭、缺失目标共 60 刻及恢复锁定。未确认现场目标 ID 的产生原因，未做真实联机验证。
+
+## 装备渲染、近战距离、神威天道与地狱卡死（2026-12-24）
+
+交付 build/gear-perf/sourceofmystery-gear-performance-8b3a5a488893.jar，SHA256 8b3a5a488893569881095585d40d1bf795d373eb0ba6755611c4c4e137d83a61。版本 1.0.0，协议 19，保留 EyeLib 兼容处理。未替换正式实例、未更改原存档。构建及回归命令见 docs/ENERGY_GEAR.md，回执见 docs/releases/2026-12-24-gear-performance.json。
+
+本节取代上面的剑耗能说明。暗源剑、始源龙剑、神威天罚保留右键开关，按命中时现有能量 100 / 10 / 1 增伤，只补至致死且不扣能。神威天罚独立天雷仍按原配置消耗，神秘剑、灵源剑不增伤。五剑主手实体触及距离加 7 格，生存默认 10 格。神威天道仅在远处接近，近处停止后退，向地面目标上方 1 格靠拢，目标腾空时不跟着爬高。修正不对称碰撞箱移动造成的位置漂移，只检查已加载区块的非空段。reach-preload、shader-preload 各 148 项检查通过，各 11 张截图，含劫掠兽测试、实际服务端攻击、Boss 运动与破块检查。
+
+物品栏与快捷栏使用原模型渲染的透明图标，手持、背包人物与世界中保留立体绘制和动画。18 个 OBJ 合计面数从 364682 减到 86230，保留水晶原件。原始文件在 F:\ChatGPT\我的世界神秘之源模组开发\modeling\gear_perf\reference，派生文件在同级 source/build_gear_meshes.py、blender/gear.blend、export/mesh_stats.json。图标取自 build/gear-perf/bake3/icons 及 bake4/icons（权杖）。未使用云端生成。
+
+现场线程转储 build/gear-perf/pcl-threads-1.txt 显示结构生成线程经 CompanionEvents.onFinalizeSpawn 进入 GalathBoss.canSpawnAt 第 1124 行并等待区块。可选 GalathSpawnMixin 在非服务器主线程拒绝该替换，保留原怪物。nether-preload 使用 NeoJenny 1.1.3，验证同步可用、异步拒绝且不加载远处区块，旁观模式分 9 站传送 512 格均收到区块。独立配置和新世界，未复跑原存档，未验证长时间跑图、物理操作、独服与多人。
+
+性能对照为 pack-base 与 pack-preload，155 个模组，147 个其他 JAR 哈希一致。1280×800、RTX 5060 Ti、无光影、关垂直同步，各场景预热 1.1 秒后测 180 帧。手持神威天罚 P50 从 35.66 降至 4.17 ms，背包人物、护盾与武器从 61.20 降至 9.27 ms，六件武器混合预览从 92.80 降至 8.84 ms。首次打开空背包约 43 ms，首次穿甲约 26 ms，仍有首帧开销。
+
+pack-final 和 pack-repeat 是中间版本，首次穿神威天佑有 112 至 120 ms 延迟。pack-ready 试验版本在资源重载回调中请求 GeckoLib 发光贴图会在渲染线程等待自身，线程记录在 build/gear-perf/warm-check.txt，已停止该测试并排除该版本。最终版在加载界面消失后的正常渲染帧末尾一次性准备贴图，复用原贴图管理器。测试日志仍存在其他模组的资源与联网更新告警。
+
+## 2026-12-26 · 登神、法相和五行卫星
+
+交付 `build/ascension/sourceofmystery-ascension-9f9c56b032c5.jar`，SHA-256 `9f9c56b032c557cfdfc4e22d1c73187b6533a9cb6fae3472062eead48167100b`。原实例“拖入到pcl”保持 `8b3a5a488893`。联机协议 20，双端同步更新。首次穿神威天佑自动播放，穿戴时 2 级权限可用 `/somdivinecg` 重放，Esc 跳过。详细镜头、素材许可和复测命令见 `docs/DIVINE_ASCENSION_CINEMATIC.md`，验收记录见 `docs/releases/2026-12-26-ascension.json`。
+
+五行归位时恢复 lotusgold 版圆形光球、细双环与紫色雷光。王座和巨大法相背后独立绘制黑色外轮、银白弧片与白色月轮，保留装备自带的小环。法相先显实脸部，防止轮缘透过眼睛。旧花环已移出，紫电贴图仅用于五行归位。每秒采样 60 次的轨迹检查中，法相与神轮最小距离 1.9182 格。五阶和平台合计 13 次落脚。实机片段在 `build/ascension/ascension-five-elements.mp4` 等文件中，音轨从包内 OGG 按 38 个触发点合成，未验证外放。
+
+独立 Forge 1600×900，两次完整播放各记录 58 个画面。帧耗时中位数 / P95 / 最大值，无光影 seal 为 16.7976 / 17.8047 / 58.3661 ms，Complementary Reimagined r5.9.3 下 seal-shader 为 16.7822 / 18.3027 / 326.8517 ms。装备回归 seal-gear 通过，seal-perf 为 1280×800 独立环境。相同计时类对比 lotusgold-control 与 seal-motion，攻击期间 AFTER_ENTITIES 中位数由 0.1928 降到 0.0214 ms，整帧中位数由 1.2068 变为 1.2074 ms。前一候选 onyx 的首次录制在第 13 秒提前结束，测试类因只采到 6 张截图报错，原因未确定，留存日志。seal-sat 的测试摄像机对准玩家时发生无效攻击并断开，测试启动脚本仅对卫星场景取消攻击键绑定，初次取消绑定后 seal-orbit 未写入版本号，旧格式转换导致未能静音，作废。补齐独立测试配置版本后复测标签 seal-motion。光影最长帧的具体原因未定。未验证整合包帧率、物理输入、多人和原存档。测试包与发布包的 1266 个正式条目逐一比对通过。

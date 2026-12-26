@@ -50,17 +50,6 @@ def main():
             feet_planted.append((t, -g[0]))
         if 22.5 <= t < 24.0:
             reach.append((t, min(c[2] for k in ('rightArm', 'leftArm') for c in b[k].corners()) - B.ARMOR_FRONT))
-        if t >= 34.0:
-            legs = [p for k in ('rightLeg', 'leftLeg', 'rightLeg.armor', 'leftLeg.armor') for p in B.box_samples(b[k], 3)]
-            seat_leg.append((t, B.clearance(legs, (0, -1, 0))))
-            back = [p for k in ('body', 'body.armor', 'head') for p in B.box_samples(b[k], 3)]
-            seat_back.append((t, B.clearance(back, (0, 0, -1), .4)))
-            # Forearm half only: the shoulder joint sits behind the torso against the backrest.
-            arm = B.sub(B.outer(b, 'rightArm'), 1, 0, 1)
-            rest.append((t, B.clearance(B.box_samples(arm, 3), (0, -1, 0))))
-        if 32.5 <= t < 34.0:
-            body = [p for k in b for p in B.box_samples(b[k], 3)]
-            seat_leg.append((t, B.clearance(body, (0, -1, 0))))
     print('self intersection (arm vs body/head/leg), depth > 2 mm')
     if selfhit:
         for t, v, a, c in selfhit[::max(1, len(selfhit) // 12)]:
@@ -72,13 +61,5 @@ def main():
     worst(feet_planted, 'planted foot hover (negated)')
     print('floating armor')
     worst(reach, 'hands to suit front')
-    print('throne')
-    worst(seat_leg, 'body above seat / props')
-    worst(seat_back, 'back and head to backrest')
-    worst(rest, 'right arm above armrest')
-    if rest:
-        print(f'  armrest contact at end {rest[-1][1]:+.3f}')
-
-
 if __name__ == '__main__':
     main()

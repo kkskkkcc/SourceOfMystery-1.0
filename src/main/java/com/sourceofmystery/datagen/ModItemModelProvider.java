@@ -26,13 +26,10 @@ public class ModItemModelProvider extends ItemModelProvider {
                         ModItems.MYSTERY_SOURCE_ORE)
                 .forEach(item -> basicItem(item.get()));
 
-        // Gear uses the shared GeckoLib display parents.
+        // Gear that uses GeckoLib inherits the shared display parents. Dao use separate Forge OBJ models.
         List.of(ModItems.MYSTERY_CHESTPLATE, ModItems.SPIRIT_SOURCE_CHESTPLATE, ModItems.DARK_SOURCE_CHESTPLATE,
                         ModItems.ORIGIN_DRAGON_CHESTPLATE, ModItems.DIVINE_BLESSING_CHESTPLATE)
                 .forEach(item -> gear(item, "gear_chestplate_display"));
-        List.of(ModItems.MYSTERY_SWORD, ModItems.SPIRIT_SOURCE_SWORD, ModItems.DARK_SOURCE_SWORD,
-                        ModItems.ORIGIN_DRAGON_SWORD, ModItems.DIVINE_PUNISHMENT_SWORD)
-                .forEach(item -> gear(item, "gear_sword_display"));
 
         // 祭坛在物品栏里直接显示方块模型
         withExistingParent("mystery_altar", modLoc("block/mystery_altar"));

@@ -11,8 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 模组音效。音频文件复用原版素材，在 assets/sourceofmystery/sounds.json 里调过音高和音量，
- * 想换成自制音频时只需改 sounds.json 指向新的 .ogg，不用改代码。
+ * 自制音效与原版采样的事件注册。变体、距离和字幕由 sounds.json 配置。
  */
 public final class ModSounds {
 
@@ -173,6 +172,11 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> ARCHMAGE_VOID_SEAL=register("archmage.void_seal");
     public static final RegistryObject<SoundEvent> ARCHMAGE_HEEL_STEP=register("archmage.heel_step");
     public static final RegistryObject<SoundEvent> ARCHMAGE_FINGER_SNAP=register("archmage.finger_snap");
+    public static final RegistryObject<SoundEvent> BOOST_ON=register("gear.on");
+    public static final RegistryObject<SoundEvent> BOOST_OFF=register("gear.off");
+    public static final RegistryObject<SoundEvent> SHIELD_HIT=register("gear.shield");
+    public static final RegistryObject<SoundEvent> SHIELD_BREAK=register("gear.break");
+    public static final RegistryObject<SoundEvent> SHIELD_PROTECT=register("gear.protect");
     private ModSounds() {
     }
 

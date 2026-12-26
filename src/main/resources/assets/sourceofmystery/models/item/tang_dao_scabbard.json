@@ -1,5 +1,6 @@
 {
   "loader": "forge:obj",
+  "render_type": "minecraft:cutout",
   "model": "sourceofmystery:models/item/tang_dao_scabbard.obj",
   "flip_v": true,
   "automatic_culling": false,

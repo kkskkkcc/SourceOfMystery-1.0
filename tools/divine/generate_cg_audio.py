@@ -41,8 +41,8 @@ RATE = 44100
 rng = np.random.default_rng(20261107)
 
 # Real seconds of the CG for each story second (same table as DivineCGTimeline).
-REAL = [0, 8, 14, 18, 23, 35, 40, 47, 51, 59, 65, 68, 68.35, 68.7]
-STORY = [0, 4, 8, 10, 12, 18.5, 21, 24.1, 25.5, 29.5, 32, 35, 35.35, 35.7]
+REAL = [0, 8, 16, 36, 39.8, 42.2, 50, 55, 58, 59, 63.6, 70, 78, 82, 88, 94, 100, 105, 109, 117, 123, 124.65, 125]
+STORY = [0, 4, 5, 8, 8.2, 8.3, 8.5, 9.1, 9.37, 9.56, 10, 12, 18.5, 21, 24.1, 25.5, 29.5, 31.15, 32, 34, 35, 35.35, 35.7]
 
 
 def real(story):
@@ -391,7 +391,5 @@ def preview(clips):
 
 
 if __name__ == '__main__':
-    clips = {name: render(name) for name in CUES}
-    register_assets()
-    preview(clips)
-    print('Generated', len(clips), 'cues:', ', '.join(f'{k} {len(v) / RATE:.1f}s' for k, v in clips.items()))
+    from mix_ascension import main
+    main()

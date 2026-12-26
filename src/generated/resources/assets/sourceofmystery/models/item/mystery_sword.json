@@ -1,6 +1,0 @@
-{
-  "parent": "sourceofmystery:item/gear_sword_display",
-  "textures": {
-    "particle": "sourceofmystery:item/mystery_sword"
-  }
-}

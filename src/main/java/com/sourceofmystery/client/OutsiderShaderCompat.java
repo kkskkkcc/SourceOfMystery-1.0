@@ -63,7 +63,10 @@ final class OutsiderShaderCompat {
         return active()?complete(buffers.getBuffer(RenderType.entitySolid(WHITE))):buffers.getBuffer(original);
     }
     static VertexConsumer glow(MultiBufferSource buffers,RenderType original){
-        return active()?complete(buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE))):buffers.getBuffer(original);
+        return active()?translucentGlow(buffers):buffers.getBuffer(original);
+    }
+    static VertexConsumer translucentGlow(MultiBufferSource buffers){
+        return complete(buffers.getBuffer(RenderType.entityTranslucentEmissive(WHITE)));
     }
     /** Adapt color-only or position/color/UV effects to vanilla NEW_ENTITY.
      * Iris extends that known format and selects its emissive entity program.

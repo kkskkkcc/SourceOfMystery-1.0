@@ -263,7 +263,7 @@ public final class SatelliteAttackHandler {
                     break;
                 }
                 if (satellite.phaseTicks % HIT_INTERVAL == 0) {
-                    hit(player, level, target, tier.damage().get().floatValue());
+                    hitArea(player, level, state, target, tier.damage().get().floatValue());
                 }
                 satellite.phaseTicks++;
                 double radius = target.getBbWidth() * 0.5 + ORBIT_PADDING;
@@ -282,6 +282,9 @@ public final class SatelliteAttackHandler {
             }
         }
         // 环绕目标时用加粗的粒子，飞行途中恢复正常
+        // The five-element ring uses one shared position update instead of
+        // sending several dust particles per satellite to every spectator.
+        if(state.material==MysteryArmorMaterial.DIVINE_BLESSING)return;
         boolean bold = satellite.phase == Phase.ORBIT;
         drawTrail(level, bold ? ring.boldParticle(index) : ring.particle(index), previous, satellite.pos);
     }
@@ -366,6 +369,19 @@ public final class SatelliteAttackHandler {
         return target != null && target.isAlive() && !target.isRemoved() && target.level() == level;
     }
 
+    /** Each satellite pulse visits each victim once; overlapping satellites remain independent. */
+    private static void hitArea(ServerPlayer player, ServerLevel level, Satellites state, LivingEntity target, float damage) {
+        double radius = MysteryConfig.SATELLITE_SPLASH_RADIUS.get();
+        Vec3 center = target.getBoundingBox().getCenter();
+        if (isAttackable(target, level) && isHostile(player, state, target)) hit(player, level, target, damage);
+        if (radius <= 0) return;
+        for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(radius),
+                entity -> entity != target && entity != player && isAttackable(entity, level)
+                        && entity.getBoundingBox().getCenter().distanceToSqr(center) <= radius * radius
+                        && isHostile(player, state, entity)))
+            hit(player, level, nearby, damage);
+    }
+
     private static void hit(ServerPlayer player, ServerLevel level, LivingEntity target, float damage) {
         // 每颗卫星独立计算伤害，不受其他卫星或近战攻击的无敌帧影响
         target.invulnerableTime = 0;
@@ -412,6 +428,16 @@ public final class SatelliteAttackHandler {
 
     private static void syncMask(ServerPlayer player, Satellites state) {
         int mask = state.busyMask();
+        if(state.material==MysteryArmorMaterial.DIVINE_BLESSING){
+            if(mask!=0 || state.syncedMask!=mask){
+                Vec3[] flight=new Vec3[5];
+                for(int i=0;i<5;i++)if((mask&(1<<i))!=0)flight[i]=state.satellites[i].pos;
+                ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->player),
+                        new SatelliteSyncPacket(mask,player.getUUID(),flight));
+                state.syncedMask=mask;
+            }
+            return;
+        }
         if (mask != state.syncedMask) {
             state.syncedMask = mask;
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SatelliteSyncPacket(mask));

@@ -1,0 +1,16 @@
+{
+  "loader": "forge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "sourceofmystery:models/item/divine_punishment_dao_scabbard_tassel_lower.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sourceofmystery:item/divine_punishment_dao"
+  },
+  "tassel_pivot": [
+    -0.0676804,
+    0.314106,
+    0.0336411
+  ]
+}

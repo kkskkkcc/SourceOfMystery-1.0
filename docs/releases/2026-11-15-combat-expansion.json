@@ -1,0 +1,198 @@
+{
+  "status": "BUILD_NATIVE_AND_SHADER_PASS_APPEARANCE_PENDING_USER",
+  "protocol": 18,
+  "jar": {
+    "path": "build/combat-expansion/sourceofmystery-combat-expansion-614e1946cc90.jar",
+    "sha256": "614e1946cc9089a785196e19ccaebc2c74f85c50b143adac3f5d519bdd969282",
+    "bytes": 57688731
+  },
+  "production_entries": 931,
+  "production_matches_both_native_runs": true,
+  "preserved_existing_nonlanguage_assets": 397,
+  "existing_language_keys_and_mixin_mappings_preserved": true,
+  "changed_entries": [
+    "assets/sourceofmystery/lang/en_us.json",
+    "assets/sourceofmystery/lang/zh_cn.json",
+    "com/sourceofmystery/client/OutsiderRenderer$Mesh.class",
+    "com/sourceofmystery/client/OutsiderSpellRenderer.class",
+    "com/sourceofmystery/config/MysteryConfig$HudAnchor.class",
+    "com/sourceofmystery/config/MysteryConfig$SatelliteTier.class",
+    "com/sourceofmystery/config/MysteryConfig.class",
+    "com/sourceofmystery/entity/OutsiderEntity.class",
+    "com/sourceofmystery/entity/OutsiderSpell.class",
+    "com/sourceofmystery/item/ChestplateEffectHandler.class",
+    "com/sourceofmystery/item/MysteryArmorMaterial.class",
+    "com/sourceofmystery/item/MysteryChestplateItem.class",
+    "com/sourceofmystery/item/SatelliteAttackHandler.class",
+    "com/sourceofmystery/network/ModNetwork.class",
+    "sourceofmystery.mixins.json",
+    "sourceofmystery.refmap.json"
+  ],
+  "added_entries": [
+    "assets/sourceofmystery/animations/entity/outsider/spatial_sweep.bin",
+    "assets/sourceofmystery/animations/entity/outsider/void_blade.bin",
+    "assets/sourceofmystery/meshes/entity/outsider_expressions/spatial_sweep.bin",
+    "assets/sourceofmystery/meshes/entity/outsider_expressions/void_blade.bin",
+    "com/sourceofmystery/client/OutsiderBladeEffects.class",
+    "com/sourceofmystery/entity/OutsiderBladeCombat.class",
+    "com/sourceofmystery/mixin/ExplosionKnockbackMixin.class",
+    "data/minecraft/tags/damage_type/is_projectile.json",
+    "data/sourceofmystery/damage_type/outsider_spatial_slash.json",
+    "data/sourceofmystery/damage_type/outsider_void_blade.json",
+    "data/sourceofmystery/tags/damage_type/ranged_attack.json"
+  ],
+  "removed_entries": [],
+  "native_evidence": [
+    {
+      "run": "build/combat-expansion-smoke/frontal-final-native",
+      "checks": {
+        "armor_defence": [
+          {
+            "tier": 0,
+            "ranged_hurt_ratio": 1.0,
+            "knockback_resistance": 0.0,
+            "explosion_packet_scale": 1.0
+          },
+          {
+            "tier": 1,
+            "ranged_hurt_ratio": 0.75,
+            "knockback_resistance": 0.25,
+            "explosion_packet_scale": 0.75
+          },
+          {
+            "tier": 2,
+            "ranged_hurt_ratio": 0.5,
+            "knockback_resistance": 0.5,
+            "explosion_packet_scale": 0.5
+          },
+          {
+            "tier": 3,
+            "ranged_hurt_ratio": 0.0,
+            "knockback_resistance": 1.0,
+            "explosion_packet_scale": 0.0
+          }
+        ],
+        "satellite_aoe": [
+          {
+            "satellites": 1,
+            "damage_per_victim": 10.0,
+            "nearby_hostile_hit": true,
+            "outside_passive_pet_ally_protected": true
+          },
+          {
+            "satellites": 2,
+            "damage_per_victim": 30.0,
+            "nearby_hostile_hit": true,
+            "outside_passive_pet_ally_protected": true
+          },
+          {
+            "satellites": 5,
+            "damage_per_victim": 100.0,
+            "nearby_hostile_hit": true,
+            "outside_passive_pet_ally_protected": true
+          }
+        ],
+        "ai_old_and_new_skills_and_meteor_gates": true,
+        "sweep_warning_frontal_100_once_rear_and_range": true,
+        "blade_warning_piercing_80_once_wall_and_width": true,
+        "airborne_sweep_horizontal_front_and_back": true,
+        "equipment_removal_clears_resistance": true,
+        "master_volume": 0.0,
+        "shader_enabled": false,
+        "real_two_client_multiplayer": false
+      }
+    },
+    {
+      "run": "build/combat-expansion-smoke/frontal-final-shader",
+      "checks": {
+        "armor_defence": [
+          {
+            "tier": 0,
+            "ranged_hurt_ratio": 1.0,
+            "knockback_resistance": 0.0,
+            "explosion_packet_scale": 1.0
+          },
+          {
+            "tier": 1,
+            "ranged_hurt_ratio": 0.75,
+            "knockback_resistance": 0.25,
+            "explosion_packet_scale": 0.75
+          },
+          {
+            "tier": 2,
+            "ranged_hurt_ratio": 0.5,
+            "knockback_resistance": 0.5,
+            "explosion_packet_scale": 0.5
+          },
+          {
+            "tier": 3,
+            "ranged_hurt_ratio": 0.0,
+            "knockback_resistance": 1.0,
+            "explosion_packet_scale": 0.0
+          }
+        ],
+        "satellite_aoe": [
+          {
+            "satellites": 1,
+            "damage_per_victim": 10.0,
+            "nearby_hostile_hit": true,
+            "outside_passive_pet_ally_protected": true
+          },
+          {
+            "satellites": 2,
+            "damage_per_victim": 30.0,
+            "nearby_hostile_hit": true,
+            "outside_passive_pet_ally_protected": true
+          },
+          {
+            "satellites": 5,
+            "damage_per_victim": 100.0,
+            "nearby_hostile_hit": true,
+            "outside_passive_pet_ally_protected": true
+          }
+        ],
+        "ai_old_and_new_skills_and_meteor_gates": true,
+        "sweep_warning_frontal_100_once_rear_and_range": true,
+        "blade_warning_piercing_80_once_wall_and_width": true,
+        "airborne_sweep_horizontal_front_and_back": true,
+        "equipment_removal_clears_resistance": true,
+        "master_volume": 0.0,
+        "shader_enabled": true,
+        "real_two_client_multiplayer": false
+      }
+    }
+  ],
+  "preview_directories": [
+    "F:\\ChatGPT\\我的世界神秘之源模组开发\\modeling\\outsider_blade_skills\\export\\preview-20261115-native",
+    "F:\\ChatGPT\\我的世界神秘之源模组开发\\modeling\\outsider_blade_skills\\export\\preview-20261115-shader"
+  ],
+  "motion_checks": [
+    {
+      "name": "spatial_sweep",
+      "frames": 127,
+      "fps": 60,
+      "seconds": 2.1,
+      "release_seconds": 1.0,
+      "staff_grip_max_error": 9.554629119882355e-07,
+      "max_joint_degrees_per_frame": 14.602193654949936
+    },
+    {
+      "name": "void_blade",
+      "frames": 157,
+      "fps": 60,
+      "seconds": 2.6,
+      "release_seconds": 1.2,
+      "staff_grip_max_error": 9.497053107699159e-07,
+      "max_joint_degrees_per_frame": 12.869039759950438
+    }
+  ],
+  "installed": false,
+  "pushed_to_github": false,
+  "limits": [
+    "Two silent isolated integrated-client runs; no full modpack, dedicated server or real two-client multiplayer acceptance.",
+    "AI choices and meteor gates use controlled server probes; actual hit/damage/projectile/equipment/explosion checks use live ticks. No long natural boss battle or full old meteor CG rerun.",
+    "Ranged ratios measured at the damage event before vanilla armor/enchantment processing; existing special fire/wither/breath immunities remain.",
+    "Projectile/marked ranged attacks are supported; arbitrary unmarked third-party beams or custom forced teleport/velocity implementations are not exhaustively covered.",
+    "No subjective listening or appearance acceptance; MASTER0 throughout.60FPS authored clips are not measured gameplay FPS."
+  ]
+}

@@ -4,7 +4,10 @@ Blue Marble data: Reto Stockli (NASA/GSFC) and NASA's Earth Observatory.
 Source page: https://svs.gsfc.nasa.gov/2915/
 Source image: https://svs.gsfc.nasa.gov/vis/a000000/a002900/a002915/bluemarble-2048.png
 Usage: https://svs.gsfc.nasa.gov/help/ (public domain unless otherwise noted).
-Runtime earth.png is the original 2048x1024 image converted to RGBA PNG, with no painted geography.
+Orbital view uses the original NASA eastern hemisphere (4096 x 4096), unmodified.
+https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a002900/a002915/bluemarble-east-4096.png
+The original 2048 x 1024 earth.png is retained for compatibility.
+Clouds, atmospheric scattering, solar colour and geographic orientation are artistic treatments by the mod.
 No NASA logo or claim of NASA endorsement is included.
 
 Space, stone, metal, mandala and white textures: original procedural Source of Mystery assets.

@@ -1,5 +1,6 @@
 package com.sourceofmystery.entity;
 
+import com.sourceofmystery.item.ChestplateEffectHandler;
 import com.sourceofmystery.network.ModNetwork;
 import com.sourceofmystery.network.ScreenEffectPacket;
 import com.sourceofmystery.particle.ModParticles;
@@ -188,8 +189,10 @@ public class AbyssOrb extends Entity implements TraceableEntity {
             victim.hurt(source, damage);
             Vec3 push = victim.position().subtract(c);
             push = push.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : push.normalize();
-            victim.setDeltaMovement(victim.getDeltaMovement().add(push.scale(3.0 * falloff)).add(0, 1.2 * falloff, 0));
-            victim.hurtMarked = true;
+            if (!ChestplateEffectHandler.isKnockbackImmune(victim)) {
+                victim.setDeltaMovement(victim.getDeltaMovement().add(push.scale(3.0 * falloff)).add(0, 1.2 * falloff, 0));
+                victim.hurtMarked = true;
+            }
         }
 
         burst(level, ParticleTypes.EXPLOSION_EMITTER, c, 160, 9.0 * VISUAL_SCALE, 0);

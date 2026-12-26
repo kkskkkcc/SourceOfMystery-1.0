@@ -5,10 +5,9 @@ import com.sourceofmystery.item.MysteryChestplateItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoArmorRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-public class GearArmorRenderer extends GeoArmorRenderer<MysteryChestplateItem> {
+public class GearArmorRenderer extends JointedChestplateRenderer<MysteryChestplateItem> {
     public GearArmorRenderer(String armorId) {
         super(new GeoModel<>() {
             private final ResourceLocation model = resource("geo/armor/" + armorId + ".geo.json");

@@ -1,0 +1,15 @@
+{
+  "loader": "forge:obj",
+  "model": "sourceofmystery:models/item/dark_source_dao_tassel.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sourceofmystery:item/dark_source_dao"
+  },
+  "tassel_pivot": [
+    0.0429977,
+    -0.3550404,
+    -0.013596
+  ]
+}

@@ -27,7 +27,8 @@ public class OutsiderSpellRenderer extends EntityRenderer<OutsiderSpell> {
         net.minecraft.world.phys.Vec3 exact=spell.trajectoryPosition(partial);
         poses.translate(exact.x-Mth.lerp(partial,spell.xOld,spell.getX()),
                 exact.y-Mth.lerp(partial,spell.yOld,spell.getY()),exact.z-Mth.lerp(partial,spell.zOld,spell.getZ()));
-        if(kind==OutsiderSpell.BOLT)orb(poses,buffers,.22f,age);
+        if(kind==OutsiderSpell.SPATIAL_CLEAVE||kind==OutsiderSpell.VOID_BLADE)OutsiderBladeEffects.render(spell,partial,poses,buffers);
+        else if(kind==OutsiderSpell.BOLT)orb(poses,buffers,.22f,age);
         else if(kind==OutsiderSpell.PILLAR){
             float active=Mth.clamp((age-20)/4,0,1)*Mth.clamp((80-age)/5,0,1);
             Matrix4f matrix=poses.last().pose();

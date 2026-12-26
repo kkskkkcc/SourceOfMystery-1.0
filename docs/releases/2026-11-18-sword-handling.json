@@ -1,0 +1,825 @@
+{
+  "status": "BUILD_NATIVE_AND_SHADER_PASS_APPEARANCE_PENDING_USER",
+  "jar": {
+    "path": "build/weapon-visual/sourceofmystery-vanilla-sword-handling-0b29d80a8464.jar",
+    "bytes": 57699220,
+    "sha256": "0b29d80a84647820623949d7e81845a4db0c306556897ba4f2c9a508d0e26c7f"
+  },
+  "baseline_sha256": "19bd0a6abd8630ec213a4d7dded0c9e04a7612c8f869dc33d31e6c2731cf0f18",
+  "changed_entries": [
+    "assets/sourceofmystery/models/item/gear_sword_display.json",
+    "com/sourceofmystery/client/gear/GearClient$2.class"
+  ],
+  "added_entries": [
+    "com/sourceofmystery/client/gear/SwordItemRenderer.class"
+  ],
+  "removed_entries": [],
+  "gameplay_models_textures_hud_and_other_renderers_preserved": true,
+  "production_matches_both_tested_jars": true,
+  "effective_held_scale": {
+    "first_person": 0.476,
+    "third_person": 0.595
+  },
+  "vanilla_four_held_transforms_identical": true,
+  "native_evidence": [
+    {
+      "run": "build/weapon-visual-smoke/final-native",
+      "checks": {
+        "frames": [
+          {
+            "file": "00-empty.png",
+            "main_arm": "RIGHT",
+            "main_item": "air"
+          },
+          {
+            "file": "01-first-right-mystery.png",
+            "main_arm": "RIGHT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "02-first-right-spirit.png",
+            "main_arm": "RIGHT",
+            "main_item": "spirit_source_sword"
+          },
+          {
+            "file": "03-first-right-dark.png",
+            "main_arm": "RIGHT",
+            "main_item": "dark_source_sword"
+          },
+          {
+            "file": "04-first-right-dragon.png",
+            "main_arm": "RIGHT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "05-first-right-divine.png",
+            "main_arm": "RIGHT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "06-first-left-mystery.png",
+            "main_arm": "LEFT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "07-first-left-spirit.png",
+            "main_arm": "LEFT",
+            "main_item": "spirit_source_sword"
+          },
+          {
+            "file": "08-first-left-dark.png",
+            "main_arm": "LEFT",
+            "main_item": "dark_source_sword"
+          },
+          {
+            "file": "09-first-left-dragon.png",
+            "main_arm": "LEFT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "10-first-left-divine.png",
+            "main_arm": "LEFT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "11-dual-swords.png",
+            "main_arm": "RIGHT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "12-staff-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "dimension_breaker_staff"
+          },
+          {
+            "file": "13-staff-left.png",
+            "main_arm": "LEFT",
+            "main_item": "dimension_breaker_staff"
+          },
+          {
+            "file": "14-third-front-mystery.png",
+            "main_arm": "RIGHT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "15-third-front-spirit.png",
+            "main_arm": "RIGHT",
+            "main_item": "spirit_source_sword"
+          },
+          {
+            "file": "16-third-front-dark.png",
+            "main_arm": "RIGHT",
+            "main_item": "dark_source_sword"
+          },
+          {
+            "file": "17-third-front-dragon.png",
+            "main_arm": "RIGHT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "18-third-front-divine.png",
+            "main_arm": "RIGHT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "19-third-back-dragon.png",
+            "main_arm": "RIGHT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "20-third-left-divine.png",
+            "main_arm": "LEFT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "21-inventory.png",
+            "main_arm": "RIGHT",
+            "main_item": "air"
+          },
+          {
+            "file": "22-swing-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "23-swing-left.png",
+            "main_arm": "LEFT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "24-vanilla-first-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "25-vanilla-first-left.png",
+            "main_arm": "LEFT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "26-vanilla-third-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "27-vanilla-third-left.png",
+            "main_arm": "LEFT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "28-side-grip-vanilla-left-mod-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "air"
+          }
+        ],
+        "master_volume": 0.0,
+        "shader_enabled": false,
+        "fov": 70,
+        "physical_input_acceptance": false
+      },
+      "vanilla_baked_blade_axis": [
+        0.7071067811865471,
+        0.707106781186548,
+        2.1184862613013523e-16
+      ],
+      "screenshots": [
+        {
+          "file": "00-empty.png",
+          "sha256": "ee16b2c613fe968c507105048293f6685bb327ebd5b94821f442bc8ad7c23758",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "01-first-right-mystery.png",
+          "sha256": "3832c4a802302847398b649740f6a7492c4ede717f3e9036ae4b046f7470b08c",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "02-first-right-spirit.png",
+          "sha256": "b6bdfb69c6ca44c6017ed062d08ae350e4bdc1b3c867cf3bf973924c2cbcb9e8",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "03-first-right-dark.png",
+          "sha256": "06480bf5779e59b6f1a18bbdfad396ec47e8e80ba9f289b3b4571084c059e012",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "04-first-right-dragon.png",
+          "sha256": "2ed4111e5871f4d7615342daa48f08c2d4158159299ac202e4095d08fe9e2214",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "05-first-right-divine.png",
+          "sha256": "bef184cb8012d2d451c1b915212e3e8d08263a568ed4672f57216899c53c8c10",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "06-first-left-mystery.png",
+          "sha256": "09ed46579fc910a02b7a8577e9f7ec947864abc8f133651884d2a79ebc72c5af",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "07-first-left-spirit.png",
+          "sha256": "0df20c9c0cc94fed8921193ed4647d72fa3e7cd6e610696737c9e0d7f4f3a6c1",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "08-first-left-dark.png",
+          "sha256": "e14dda61f83159bad376336e98308f61baae89ca93f70eecd53c649c40db7583",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "09-first-left-dragon.png",
+          "sha256": "e2c86e87e903033650177f96681ef90999f5ae8da18b43db742f19de5452d177",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "10-first-left-divine.png",
+          "sha256": "36c7485091d0405a7f03c0380fb47979b449ce081d2d3cc97b43d192f283b636",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "11-dual-swords.png",
+          "sha256": "8fc10aaf55314ac9f5498989fc81d751ca4cb6addaaafe371d9b959d5a64c566",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "12-staff-right.png",
+          "sha256": "d2033dda097d852b1305e541277e0837067150d20e05395caefa127a20e93fe7",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "13-staff-left.png",
+          "sha256": "bb6915ceb8502802f011b02a2af2a755a6e85218dfbdb5c1dd16ae5b20d09e29",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "14-third-front-mystery.png",
+          "sha256": "37f89ef7ab217e4880a67f0ff9baee190a7a3de5d6549be0b089dd4e9b4da00c",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "15-third-front-spirit.png",
+          "sha256": "cf82505e84cb9c97895091a776a00a670e1635af5c89159e353337f60587419b",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "16-third-front-dark.png",
+          "sha256": "632d7c8dd1dbae0cbc7f9f4280397d381076d1840773305ae67b95d573c0f6aa",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "17-third-front-dragon.png",
+          "sha256": "cd94ad8a561fbd7d6013abeaa04a92d16430508daaf134b49343b889ada5d181",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "18-third-front-divine.png",
+          "sha256": "8afcd326aeea3c09051029d9215372f316a8078b6a79b265c3561a39f42bde56",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "19-third-back-dragon.png",
+          "sha256": "cbe00078baaf36415a06b42e3f2c6b1e5d9dfb186e53d4d677e5aac546bebb17",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "20-third-left-divine.png",
+          "sha256": "fe79c7a00503e180352dbfb74fa2cc50d5e1a9223cde219c395d149d3e1f81b6",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "21-inventory.png",
+          "sha256": "a0a128d13644679d589c9562540f70ebe7e9af320b5b8465ca11addcb9e31854",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "22-swing-right.png",
+          "sha256": "7c8957e3e053c11877bbd5f4a897186609d8d6ce83a5ff6fcef23e6c05e64000",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "23-swing-left.png",
+          "sha256": "5373e41e00251c051d03b7c3bc077929901f22c786a8188f482a7ce3c820218d",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "24-vanilla-first-right.png",
+          "sha256": "a4c94da08da90e79d8e318196dcc84e2a562986a1857b8ac600ba9b78cec08ff",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "25-vanilla-first-left.png",
+          "sha256": "7007c22baab637a3191a64b46210cca49dc678f0085e990cd170bcc344590201",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "26-vanilla-third-right.png",
+          "sha256": "8b78f23193678f6b63303b57f5fdd4cd468c1ac6740bd3f06a34ab985826df38",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "27-vanilla-third-left.png",
+          "sha256": "c289eb78dad6976f8ab847f9d11a9222a479495476e90eaa602b1f9c5cc53594",
+          "size": [
+            1280,
+            800
+          ]
+        },
+        {
+          "file": "28-side-grip-vanilla-left-mod-right.png",
+          "sha256": "082afb45325f719aaf82aba33a36827027abf1d5d59610eb9dc506649013c30c",
+          "size": [
+            1280,
+            800
+          ]
+        }
+      ]
+    },
+    {
+      "run": "build/weapon-visual-smoke/final-shader",
+      "checks": {
+        "frames": [
+          {
+            "file": "00-empty.png",
+            "main_arm": "RIGHT",
+            "main_item": "air"
+          },
+          {
+            "file": "01-first-right-mystery.png",
+            "main_arm": "RIGHT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "02-first-right-spirit.png",
+            "main_arm": "RIGHT",
+            "main_item": "spirit_source_sword"
+          },
+          {
+            "file": "03-first-right-dark.png",
+            "main_arm": "RIGHT",
+            "main_item": "dark_source_sword"
+          },
+          {
+            "file": "04-first-right-dragon.png",
+            "main_arm": "RIGHT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "05-first-right-divine.png",
+            "main_arm": "RIGHT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "06-first-left-mystery.png",
+            "main_arm": "LEFT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "07-first-left-spirit.png",
+            "main_arm": "LEFT",
+            "main_item": "spirit_source_sword"
+          },
+          {
+            "file": "08-first-left-dark.png",
+            "main_arm": "LEFT",
+            "main_item": "dark_source_sword"
+          },
+          {
+            "file": "09-first-left-dragon.png",
+            "main_arm": "LEFT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "10-first-left-divine.png",
+            "main_arm": "LEFT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "11-dual-swords.png",
+            "main_arm": "RIGHT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "12-staff-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "dimension_breaker_staff"
+          },
+          {
+            "file": "13-staff-left.png",
+            "main_arm": "LEFT",
+            "main_item": "dimension_breaker_staff"
+          },
+          {
+            "file": "14-third-front-mystery.png",
+            "main_arm": "RIGHT",
+            "main_item": "mystery_sword"
+          },
+          {
+            "file": "15-third-front-spirit.png",
+            "main_arm": "RIGHT",
+            "main_item": "spirit_source_sword"
+          },
+          {
+            "file": "16-third-front-dark.png",
+            "main_arm": "RIGHT",
+            "main_item": "dark_source_sword"
+          },
+          {
+            "file": "17-third-front-dragon.png",
+            "main_arm": "RIGHT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "18-third-front-divine.png",
+            "main_arm": "RIGHT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "19-third-back-dragon.png",
+            "main_arm": "RIGHT",
+            "main_item": "origin_dragon_sword"
+          },
+          {
+            "file": "20-third-left-divine.png",
+            "main_arm": "LEFT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "21-inventory.png",
+            "main_arm": "RIGHT",
+            "main_item": "air"
+          },
+          {
+            "file": "22-swing-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "23-swing-left.png",
+            "main_arm": "LEFT",
+            "main_item": "divine_punishment_sword"
+          },
+          {
+            "file": "24-vanilla-first-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "25-vanilla-first-left.png",
+            "main_arm": "LEFT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "26-vanilla-third-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "27-vanilla-third-left.png",
+            "main_arm": "LEFT",
+            "main_item": "diamond_sword"
+          },
+          {
+            "file": "28-side-grip-vanilla-left-mod-right.png",
+            "main_arm": "RIGHT",
+            "main_item": "air"
+          }
+        ],
+        "master_volume": 0.0,
+        "shader_enabled": true,
+        "fov": 70,
+        "physical_input_acceptance": false
+      },
+      "vanilla_baked_blade_axis": [
+        0.7071067811865472,
+        0.7071067811865477,
+        6.721903333979711e-17
+      ],
+      "screenshots": [
+        {
+          "file": "00-empty.png",
+          "sha256": "86e0db3be393a8a0bc691d9e6db74a2cda9ea204974331f7044acf8b024e8800",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "01-first-right-mystery.png",
+          "sha256": "058e3705357ebb70dc101ec0135294215bc4fbc0434a866efeca93e63d425ea6",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "02-first-right-spirit.png",
+          "sha256": "377d1e27c20e5aaf0a42d0fc00f93ef25fa004de1973dfe24b9aa9d536c53ec2",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "03-first-right-dark.png",
+          "sha256": "145a78de7cae618efcde22978c764786275394865ba79b6ad81e4d2954702b29",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "04-first-right-dragon.png",
+          "sha256": "5a3580bf15cfbab647d54060d5c2e047b4da88cfa4d3b012731789dd714018a2",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "05-first-right-divine.png",
+          "sha256": "5975788941ad17b7d143c60c0c18e8413ff0c3836a23607328a97186fd039f34",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "06-first-left-mystery.png",
+          "sha256": "570d59b9f0b538543be86d90b5057cb758c9054eb7a7f4934ee8be6060a8edee",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "07-first-left-spirit.png",
+          "sha256": "395683de511d744fe030ce1a5d84ca68e48fea485e04e662386c47cf020c7943",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "08-first-left-dark.png",
+          "sha256": "73e593054ea155216db539361b071f6a32e4c5aef2dabf3264807a893dc6e42a",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "09-first-left-dragon.png",
+          "sha256": "ab8433a27f19557b7c77a764ddcbf64c2939e63a18c6409eeb48eac1679186d5",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "10-first-left-divine.png",
+          "sha256": "eb5e6286b03f48429fad2eac864421e918a407a310c135d2d3320db84a82ba29",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "11-dual-swords.png",
+          "sha256": "c7d9dd2893124fa8dc8d32a2581401dcd2c227364d44e624aeeee76d0707722d",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "12-staff-right.png",
+          "sha256": "ccf1e5739f395bab65b9c46d176489b4b1e4516cec16abf11f35145582f9183b",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "13-staff-left.png",
+          "sha256": "7314c6c4f5c9f084229e0d47e6aa718c2218021b8483929fa6b620e575ec19df",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "14-third-front-mystery.png",
+          "sha256": "33d2ff9dc2f3bddddf04b83dd4fbe30c35658a5d03b8ec4e0778fc6d861aa43d",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "15-third-front-spirit.png",
+          "sha256": "a6065546f469ac397ddc4e046b909be9590c17b33a50de05f7d349681dbbe6da",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "16-third-front-dark.png",
+          "sha256": "f1a788db4fb5cb27541048c60dafd7ba80a4b4292f47bb83b96c05de57f3bd05",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "17-third-front-dragon.png",
+          "sha256": "d3ea34468af1eba7235af470dd3ec419a80905d535a46e1baab54eba795916f2",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "18-third-front-divine.png",
+          "sha256": "fef306beb750d94d921ae002b30adb777f09cf8aa0511a5a06d23d3a52ebd234",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "19-third-back-dragon.png",
+          "sha256": "87893ad8c1829963a7587d0f41a47c7075218ceeac9f0e056fc4c09c56397f69",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "20-third-left-divine.png",
+          "sha256": "c8fcfb1659b2329877f04f39c68938938d7a796d4412963da8420dc5d469a923",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "21-inventory.png",
+          "sha256": "73e3d63da922a5728406dd2054a9e2451c5ca72d258cc0f7e282c80cc1807681",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "22-swing-right.png",
+          "sha256": "f62eab448ed460869e9c95ebf074fe2b105c5115f769519cf11cf981cd1624a4",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "23-swing-left.png",
+          "sha256": "b768a0d02e65f01bb4de12dd96d6f5d2599c987194a7febe5076a98f7818484e",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "24-vanilla-first-right.png",
+          "sha256": "aa03731ddac7b72a696bcfda3289c0c3dfe2ac9f8c62fae079c4096eb9f09d97",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "25-vanilla-first-left.png",
+          "sha256": "25f8eb5091ff77bbcbbf63fbb2ec00615a1e3fd3ec86aa431e9e91f45d9e6819",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "26-vanilla-third-right.png",
+          "sha256": "2d791ab2e478f0f0cdd5345eaa0ed1ad4b8191a9e00e861b8cf1b0b87f7f4e16",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "27-vanilla-third-left.png",
+          "sha256": "7197b27b5bef1d655c71cc07aa0e6b1f78db297e1bead3b9505c8f4bbf6b0b1d",
+          "size": [
+            1905,
+            1016
+          ]
+        },
+        {
+          "file": "28-side-grip-vanilla-left-mod-right.png",
+          "sha256": "1249c9e9bb0c331990297e3fbe9456c60b9839786e0483aa794b51c6aa403631",
+          "size": [
+            1905,
+            1016
+          ]
+        }
+      ]
+    }
+  ],
+  "installed": false,
+  "pushed_to_github": false,
+  "limits": [
+    "Automated silent isolated-client captures and geometry checks, not physical input or user appearance approval.",
+    "No complete modpack, dedicated-server or real two-client multiplayer acceptance.",
+    "Vanilla item positioning is retained; enlarged blades can leave the viewport just as vanilla swords do at this FOV.",
+    "Earlier baseline/adjusted fixture issues and intermediate angle studies are retained and excluded from final evidence.",
+    "Existing Forge/Oculus/Embeddium, registry-remap and offline-profile warnings remain."
+  ]
+}

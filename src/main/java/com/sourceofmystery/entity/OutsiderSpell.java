@@ -20,13 +20,15 @@ import net.minecraftforge.network.PacketDistributor;
 
 /** Synced visuals and server-only hits. Large terrain changes are time-budgeted. */
 public class OutsiderSpell extends Projectile {
-    public static final int BOLT=0, PILLAR=1, METEOR=2, RINGS=3, AFTERMATH=4, SKY_SEAL=5;
+    public static final int BOLT=0, PILLAR=1, METEOR=2, RINGS=3, AFTERMATH=4, SKY_SEAL=5, SPATIAL_CLEAVE=6, VOID_BLADE=7;
     public static final int BLAST_RADIUS=100;
     private static final EntityDataAccessor<Integer> KIND=SynchedEntityData.defineId(OutsiderSpell.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> START=SynchedEntityData.defineId(OutsiderSpell.class,EntityDataSerializers.LONG);
     private static final EntityDataAccessor<CompoundTag> TRAJECTORY=SynchedEntityData.defineId(OutsiderSpell.class,EntityDataSerializers.COMPOUND_TAG);
     private Vec3 impactPoint;
     private LivingEntity castSource;
+    boolean bladeReleased;
+    final java.util.Set<java.util.UUID> bladeVictims=new java.util.HashSet<>();
     public OutsiderSpell(EntityType<? extends OutsiderSpell> type,Level level){super(type,level);setNoGravity(true);}
     @Override protected void defineSynchedData(){entityData.define(KIND,BOLT);entityData.define(START,0L);entityData.define(TRAJECTORY,new CompoundTag());}
     public int kind(){return entityData.get(KIND);}
@@ -61,6 +63,15 @@ public class OutsiderSpell extends Projectile {
         next.putDouble("ex",impactPoint.x);next.putDouble("ey",impactPoint.y+OutsiderRitual.ORB_RADIUS);next.putDouble("ez",impactPoint.z);
         entityData.set(TRAJECTORY,next);
     }
+    public void setBladeDirection(Vec3 direction){
+        var tag=entityData.get(TRAJECTORY).copy();tag.putDouble("dx",direction.x);tag.putDouble("dy",direction.y);tag.putDouble("dz",direction.z);entityData.set(TRAJECTORY,tag);
+    }
+    public Vec3 bladeDirection(){
+        var tag=entityData.get(TRAJECTORY);
+        Vec3 d=tag.contains("dx")?new Vec3(tag.getDouble("dx"),tag.getDouble("dy"),tag.getDouble("dz"))
+                :new Vec3(tag.getDouble("vx"),tag.getDouble("vy"),tag.getDouble("vz"));
+        return d.lengthSqr()<1e-8?new Vec3(0,0,1):d.normalize();
+    }
     public static OutsiderSpell spawn(ServerLevel level,LivingEntity owner,int kind,Vec3 position,Vec3 velocity){
         OutsiderSpell spell=new OutsiderSpell(ModEntities.OUTSIDER_SPELL.get(),level);
         spell.castSource=owner;
@@ -80,7 +91,7 @@ public class OutsiderSpell extends Projectile {
             Vec3 from=new Vec3(t.getDouble("x"),t.getDouble("y"),t.getDouble("z"));
             return from.lerp(new Vec3(t.getDouble("ex"),t.getDouble("ey"),t.getDouble("ez")),u);
         }
-        double time=age(partial);return new Vec3(t.getDouble("x")+t.getDouble("vx")*time,
+        double time=age(partial);if(kind()==VOID_BLADE)time=Math.min(time,OutsiderBladeCombat.BLADE_RANGE/OutsiderBladeCombat.BLADE_SPEED);return new Vec3(t.getDouble("x")+t.getDouble("vx")*time,
                 t.getDouble("y")+t.getDouble("vy")*time,t.getDouble("z")+t.getDouble("vz")*time);
     }
     @Override public boolean ignoreExplosion(){return true;}
@@ -98,6 +109,7 @@ public class OutsiderSpell extends Projectile {
         LivingEntity owner=getOwner() instanceof LivingEntity living?living:castSource;
         if(owner==null||(owner instanceof OutsiderEntity&&!owner.isAlive())){discard();return;}
         int age=(int)age(0);
+        if(kind()==SPATIAL_CLEAVE||kind()==VOID_BLADE){OutsiderBladeCombat.tick(this,owner);return;}
         if(kind()==SKY_SEAL){if(age>=100)discard();return;}
         if(kind()==BOLT){
             // Collision and display use the same immutable launch trajectory.
@@ -137,8 +149,8 @@ public class OutsiderSpell extends Projectile {
         }
     }
     @Override protected boolean canHitEntity(Entity e){return super.canHitEntity(e)&&e!=getOwner()&&!(e instanceof OutsiderSpell)&&!GuardianShields.shieldedFromBoss(e);}
-    private DamageSource damage(String key){return new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
-            .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE,new ResourceLocation("sourceofmystery",key))),this,getOwner());}
+    DamageSource damage(String key){return new DamageSource(level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+            .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE,new ResourceLocation("sourceofmystery",key))),kind()==SPATIAL_CLEAVE?getOwner():this,getOwner());}
     private static boolean canAffect(LivingEntity owner,LivingEntity victim){
         return owner instanceof OutsiderEntity boss?boss.canAffect(victim)
                 :!victim.getUUID().equals(owner.getUUID())&&victim.isAlive()&&!victim.isSpectator();

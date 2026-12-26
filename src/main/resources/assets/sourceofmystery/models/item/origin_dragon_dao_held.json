@@ -1,0 +1,11 @@
+{
+  "loader": "forge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "sourceofmystery:models/item/origin_dragon_dao_held.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sourceofmystery:item/origin_dragon_dao"
+  }
+}

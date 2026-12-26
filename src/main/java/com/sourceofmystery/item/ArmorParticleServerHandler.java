@@ -27,6 +27,7 @@ public class ArmorParticleServerHandler {
 
         long gameTime = level.getGameTime();
         for (ServerPlayer wearer : players) {
+            if(ChestplateEffectHandler.getChestplateMaterial(wearer)==MysteryArmorMaterial.DIVINE_BLESSING)continue;
             ArmorParticlePattern.emit(wearer, gameTime, SatelliteAttackHandler.busyMask(wearer), (particle, x, y, z) -> {
                 for (ServerPlayer viewer : players) {
                     if (viewer != wearer) {

@@ -116,3 +116,5 @@ if __name__ == '__main__':
                        ASSETS / 'textures/cinematic/divine/stage_glowmask.png', seed=2405,
                        manifest_path=ROOT / 'tools/gear/out/divine_stage.parts.json')
     print(out)
+    from refine_stage import refine
+    refine(ASSETS / "geo/cinematic/divine_stage.geo.json")

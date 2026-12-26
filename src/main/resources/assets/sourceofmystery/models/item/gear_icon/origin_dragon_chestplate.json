@@ -1,0 +1,6 @@
+{
+  "parent": "sourceofmystery:item/gear_icon",
+  "textures": {
+    "icon": "sourceofmystery:item/gear_icon/origin_dragon_chestplate"
+  }
+}

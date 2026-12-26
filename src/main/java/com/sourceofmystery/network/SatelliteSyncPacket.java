@@ -2,26 +2,37 @@ package com.sourceofmystery.network;
 
 import com.sourceofmystery.client.ClientSatelliteCache;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkEvent;
-
+import java.util.UUID;
 import java.util.function.Supplier;
 
-/**
- * 神威天佑卫星状态同步包：服务端 -> 穿戴者客户端，告诉客户端哪些外环卫星正在出击，
- * 客户端据此不在玩家身边绘制这些卫星
- */
-public record SatelliteSyncPacket(int busyMask) {
-
-    public static void encode(SatelliteSyncPacket msg, FriendlyByteBuf buf) {
+/** One position per active outer light. Idle positions are reconstructed locally. */
+public record SatelliteSyncPacket(int busyMask,UUID wearer,Vec3[] flight) {
+    public SatelliteSyncPacket(int mask){this(mask,null,null);}
+    public static void encode(SatelliteSyncPacket msg,FriendlyByteBuf buf){
         buf.writeVarInt(msg.busyMask);
+        if(msg.wearer==null)return;
+        buf.writeUUID(msg.wearer);
+        for(int i=0;i<5;i++)if((msg.busyMask&(1<<i))!=0){
+            Vec3 p=msg.flight[i];
+            buf.writeDouble(p.x);buf.writeDouble(p.y);buf.writeDouble(p.z);
+        }
     }
-
-    public static SatelliteSyncPacket decode(FriendlyByteBuf buf) {
-        return new SatelliteSyncPacket(buf.readVarInt());
+    public static SatelliteSyncPacket decode(FriendlyByteBuf buf){
+        int mask=buf.readVarInt()&31;
+        if(!buf.isReadable())return new SatelliteSyncPacket(mask);
+        UUID wearer=buf.readUUID();
+        Vec3[] points=new Vec3[5];
+        for(int i=0;i<5;i++)if((mask&(1<<i))!=0)
+            points[i]=new Vec3(buf.readDouble(),buf.readDouble(),buf.readDouble());
+        return new SatelliteSyncPacket(mask,wearer,points);
     }
-
-    public static void handle(SatelliteSyncPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> ClientSatelliteCache.busyMask = msg.busyMask);
+    public static void handle(SatelliteSyncPacket msg,Supplier<NetworkEvent.Context> ctx){
+        ctx.get().enqueueWork(()->{
+            if(msg.wearer==null)ClientSatelliteCache.busyMask=msg.busyMask;
+            else com.sourceofmystery.client.DivineSatelliteRenderer.receive(msg);
+        });
         ctx.get().setPacketHandled(true);
     }
 }

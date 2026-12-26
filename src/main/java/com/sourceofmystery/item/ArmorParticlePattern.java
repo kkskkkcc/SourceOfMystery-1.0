@@ -121,8 +121,8 @@ public final class ArmorParticlePattern {
      */
     public static void emit(Player wearer, long gameTime, int busyMask, Emitter emitter) {
         ArmorMaterial material = ChestplateEffectHandler.getChestplateMaterial(wearer);
-        // Divine inner black/white stars use models; the five outer satellites retain
-        // their original particle ring, including the original busy-mask suppression.
+        // The divine renderer uses the same idle anchors and busy bits directly.
+        // This fallback emitter remains available to other consumers.
 
         SatelliteRing ring = attackRing(material);
         if (ring == null) {

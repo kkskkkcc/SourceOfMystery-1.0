@@ -1,10 +1,13 @@
 package com.sourceofmystery.client.gear;
 
 import com.sourceofmystery.SourceOfMystery;
+import com.sourceofmystery.client.BloodDaoRenderer;
 import com.sourceofmystery.client.DivineBlessingArmorRenderer;
+import com.sourceofmystery.item.DarkSourceSwordItem;
 import com.sourceofmystery.item.DivineBlessingChestplateItem;
 import com.sourceofmystery.item.MysteryChestplateItem;
 import com.sourceofmystery.item.MysterySwordItem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -54,13 +57,17 @@ public final class GearClient {
 
     public static IClientItemExtensions sword(MysterySwordItem item) {
         return new IClientItemExtensions() {
-            private GearItemRenderer<MysterySwordItem> display;
+            private BlockEntityWithoutLevelRenderer display;
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (display == null) {
+                    if (item instanceof DarkSourceSwordItem) {
+                        display = new BloodDaoRenderer(Minecraft.getInstance());
+                        return display;
+                    }
                     String name = ForgeRegistries.ITEMS.getKey(item).getPath();
-                    display = new GearItemRenderer<>(id("geo/item/" + name + ".geo.json"),
+                    display = new SwordItemRenderer<>(id("geo/item/" + name + ".geo.json"),
                             id("textures/gear/" + name + ".png"),
                             id("animations/item/" + name + ".animation.json"));
                 }

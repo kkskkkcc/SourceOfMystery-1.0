@@ -12,6 +12,7 @@ import com.sourceofmystery.sound.ModSounds;
 import com.sourceofmystery.network.ModNetwork;
 import com.sourceofmystery.particle.ModParticles;
 import com.sourceofmystery.recipe.ModRecipes;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -28,6 +29,7 @@ public class SourceOfMystery {
     public SourceOfMystery() {
         var modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.ITEMS.register(modEventBus);
+        MinecraftForge.EVENT_BUS.addListener(ModItems::migrateLegacyTangDao);
         com.sourceofmystery.alchemy.AlchemyMenus.MENUS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);

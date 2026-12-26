@@ -10,7 +10,6 @@ import software.bernie.geckolib.core.animation.*;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoObjectRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /** Authored stage geometry with story-time stair and landing reveals. */
 final class DivineCGStage implements GeoAnimatable {
@@ -23,9 +22,9 @@ final class DivineCGStage implements GeoAnimatable {
         @Override public ResourceLocation getAnimationResource(DivineCGStage stage){return ANIMATION;}
     }) {
         @Override public void renderRecursively(PoseStack poses,DivineCGStage stage,GeoBone bone,RenderType type,MultiBufferSource buffers,VertexConsumer vertices,boolean reRender,float partial,int light,int overlay,float r,float g,float b,float a){
-            // GeoObjectRenderer has processed animations here; apply again for the glow pass.
+            // The stage is already full-bright. Do not repeat its transforms for an emissive pass.
             String name=bone.getName();
-            if(name.equals("dais")){bone.setHidden(false);bone.setPosY(0);}
+            if(name.equals("dais")){reveal(bone,DivineCGTimeline.ramp(time,9.6f,10.38f),2.1f);}
             else if(name.equals("landing"))reveal(bone,DivineCGTimeline.ramp(time,10.1f,11.6f),1.3f);
             else if(name.length()==6&&name.startsWith("step_")&&name.charAt(5)>='0'&&name.charAt(5)<='4'){
                 int i=name.charAt(5)-'0';
@@ -36,7 +35,6 @@ final class DivineCGStage implements GeoAnimatable {
     };
     private float time;
     private double ticks;
-    DivineCGStage(){renderer.addRenderLayer(new AutoGlowingGeoLayer<>(renderer));}
     private static ResourceLocation resource(String path){return new ResourceLocation("sourceofmystery",path);}
     private static void reveal(GeoBone bone,float open,float drop){bone.setHidden(open<.001f);bone.setPosY(-(1-open)*drop*16);}
     @Override public AnimatableInstanceCache getAnimatableInstanceCache(){return cache;}

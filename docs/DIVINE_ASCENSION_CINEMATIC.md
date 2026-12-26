@@ -1,5 +1,66 @@
 # 神威天佑首次穿戴：登神
 
+## 2026-12-26 · 五行归一与法相显现
+
+已定版。交付文件为 `build/ascension/sourceofmystery-ascension-9f9c56b032c5.jar`，校验值见 `docs/releases/2026-12-26-ascension.sha256`。保留五行归位的圆形光球、细双环和紫电，王座和法相背后保留黑白神环。参考截图为 `12-trial.png`、`12bb-held.png`、`21b-approach.png` 和 `25-apotheosis.png`。
+
+本节取代旧版坐上王座的结局。首次穿戴神威天佑触发，穿甲时拥有 2 级命令权限可运行 `/somdivinecg` 重看。Esc 可以跳过。王座保留原灰白模型，角色站在座前回眸。
+
+| 时间 | 动作与镜头 |
+| --- | --- |
+| 0–16 秒 | 从当前世界穿云，远景展示地球全貌和晨光。地表采用 [NASA Blue Marble 东半球](https://svs.gsfc.nasa.gov/2915/) 4096 × 4096 原图，另绘动态云层与大气边缘。 |
+| 16–36 秒 | 水、木、火、土、金依次从地表升起，分别进入角色周身轨道。 |
+| 36–42.5 秒 | 五行轮展开，承受三次雷击。雷光和轮缘消退后抬起右手，五颗光核仍在周身。 |
+| 42.5–50 秒 | 水、木、火、土、金每隔 1.24 秒依次出发，各飞行 1 秒。每颗光核落定后绕右掌上方同一中心旋转。镜头推近，五颗齐聚后再停留约 1.5 秒。 |
+| 50–59 秒 | 左手合向右手，双掌留空。五色在胸前加速收紧，凝成光球后进入胸口。镜头震动跟随游戏的画面效果强度设置。 |
+| 59–70 秒 | 玩家先收身后舒展，短暂上浮，再回落到台面。余光引向神阶，镜头从侧面绕到肩后。受雷至抬头之间为一个连续镜头。 |
+| 70–78 秒 | 五阶共十次落脚，平台上再走三步收势。右脚上一级，左脚跟进，重心转移后继续。镜头由侧后方切到侧前方，每级首步触发对应的五行光环。 |
+| 78–100 秒 | 接触神甲，完成着甲并查看臂甲。 |
+| 100–125 秒 | 在王座前放慢脚步，头部先回望，身体转过 180°。摄影机拉远，七倍同皮肤法相显形。大神环先于法相绘制，肩颈附近留空。神威天佑自带的四层小环从着甲起跟随玩家转身，保留到最后定格。 |
+
+神威天佑外圈五颗卫星与动画共用光核、细环和尾迹。内圈黑白星、待命锚点、攻击判定、伤害、耗能、冷却均保留。出击坐标通过现有卫星包发给穿戴者和观察者。网络协议升级到 20，联机时服务器和客户端需同时升级。
+
+### 动作和素材
+
+镜头和声音共用独立的单调时钟，单机暂停期间停止推进，服务端校时不会改变播放位置。右手位置从当前动画手臂的末端计算，兼容原版宽臂和细臂。融合期间头部追踪掌心到双手中间的移动焦点，光球入体时解除追踪。
+
+登阶时从皮肤取腿部和裤子外层的 UV，沿髋、膝、脚底形成两段相接的表面。水平落点按台阶尺寸反推，抬脚不会再把整条腿的起点推上腰部。第三方护腿通常没有膝关节，穿戴护腿时按髋到脚底的直线适配腿长。登阶镜头先绘制舞台，再绘制前景人物。
+
+五行光核恢复圆形光晕、旋纹和细环。元素归位时单独用旧版双环、旋转法印和紫电。光核、雷光和尾迹采样 [Kenney Particle Pack 1.1](https://kenney.nl/assets/particle-pack) 中七张透明纹理。[随包许可](https://github.com/Calinou/kenney-particle-pack/blob/master/LICENSE.txt) 为 CC0。来源与许可保存在 `assets/sourceofmystery/kenney-particle-pack.txt`。光球入体时，三层波面和 128 个独立运动的光点从胸口扩散，余辉再引向神阶。台阶模型导出后通过 `refine_stage.py` 对齐石面与金边，取消舞台额外发光通道。
+
+虚影神轮由 Blender 三个独立的网格组成，导出到 `assets/sourceofmystery/geo/cinematic/eclipse.mesh`。王座与巨大法相背后的神轮统一用白黑配色。带尖饰的黑曜石外轮带有银白倒角，内侧为十二片银弧与白色月轮。背景月晕、镜头光斑与星尘采用中性白，保留深色云层。五行归位时用原有细双环，独立于这套网格，神威天佑随身小环的材质不变。三层按各自的角度展开，背光按世界空间的相机射线计算。金属反光、风暴和月晕对应 `divine_metal` 与 `divine_sky` 两组着色器。法相使用 `divine_spirit` 着色器，按皮肤透明度裁剪，侧光随视角变化。让头部在神轮展开前显实，避免眼睛被背后亮边干扰。原型花环已移出发布包。模型源文件位于 `F:/ChatGPT/我的世界神秘之源模组开发/modeling/divine_eclipse/blender/eclipse.blend`，同目录的 `eclipse.py` 可用 Blender 5.2.2 重建模型并导出到上一级的 `export` 目录。
+
+攻击拖尾随出击、盘旋、返回三个阶段采样。每颗卫星最多保留十个已有的服务器位置，拖尾最长约 5.8 格。跨维度、位置大幅跳变、重新待命、卸甲时清空。第一人称隐藏待命光核，远处只显示精简效果。对照测试只更换旧测试包中用于计时的类，固定分辨率和帧率上限，按空闲和战斗分别统计全帧及 AFTER_ENTITIES 事件的耗时。事件耗时包含同阶段其他处理器，不等同于独立 GPU 耗时。
+
+### 重做与检查
+
+在项目根目录使用 JDK 17，临时目录指向 F 盘。音频生成以 `build/gear-perf/sourceofmystery-gear-performance-8b3a5a488893.jar` 为基准，避免在已平衡过的音频上重复处理。仅更新角色情景时无需重做地表。独立云层由 `weather_shell.py` 生成。
+
+```powershell
+python tools/divine/author_ascension.py
+python tools/divine/mix_ascension.py
+python tools/divine/cg_contacts.py
+python tools/divine/verify_finale.py
+.\gradlew.bat build shaderCheckJar --offline --console=plain
+```
+
+以下为本次验证所用命令。需要已有的测试依赖和对照目录 `lotusgold-control`。复测时使用新标签，并在最后一条命令同步替换标签，以保留发布时的截图和计时记录。
+
+```powershell
+$mods = 'build/energy-gear/reach-preload/mods'
+$runner = 'tools/outsider/run_oculus_smoke.py'
+python $runner --divine-cg --test-mods $mods --width 1600 --height 900 --label seal --vanilla --video
+python $runner --satellites --test-mods $mods --width 1600 --height 900 --label seal-motion --vanilla
+python $runner --divine-cg --test-mods $mods --width 1600 --height 900 --label seal-shader
+python $runner --energy-gear --test-mods $mods --vanilla --label seal-gear
+python $runner --gear-perf --label seal-perf
+python tools/divine/verify_manifestation.py seal --shader seal-shader --satellites seal-motion --baseline lotusgold-control --gear seal-gear --perf seal-perf --package
+```
+
+正式 JAR 与各测试包逐项比对。预览视频使用游戏实时画面，音轨按打包 OGG 和事件时间合成。测试客户端总音量为零。检查记录见 `docs/releases/2026-12-26-ascension.json`。
+
+## 历史版本
+
 首次穿戴原 `sourceofmystery:divine_blessing_chestplate` 时，由服务端确认并向穿戴者单独发送 CG。只有该玩家调用摄像头；宇宙、天阶、悬浮胸甲和王座均为客户端舞台，不向世界放置方块或实体。玩家真实坐标保持原地，动画期间停止移动并阻止伤害及交互，结束恢复摄像头类型、视线、GUI 和原重力状态。
 
 ## 节奏与重看

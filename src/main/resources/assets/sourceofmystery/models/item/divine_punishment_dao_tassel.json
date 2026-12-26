@@ -1,0 +1,16 @@
+{
+  "loader": "forge:obj",
+  "render_type": "minecraft:cutout",
+  "model": "sourceofmystery:models/item/divine_punishment_dao_tassel.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "sourceofmystery:item/divine_punishment_dao"
+  },
+  "tassel_pivot": [
+    0.0157497,
+    -0.4390237,
+    0.0316963
+  ]
+}
