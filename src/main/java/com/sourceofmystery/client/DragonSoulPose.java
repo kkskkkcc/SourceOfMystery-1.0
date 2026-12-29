@@ -83,15 +83,23 @@ final class DragonSoulPose {
             }
         }
     }
+    // On the way out of the back carry, clear the hip before turning the point forward.
+    private static float drawArc(float u){
+        return 16*u*u*(1-u)*(1-u);
+    }
     private void limb(boolean right,Matrix4f chest,Matrix4f hips){
         int s=right?1:-1;
         String arm=right?"RightArm":"LeftArm",fore=right?"RightForeArm":"LeftForeArm";
         String upper=right?"RightLeg":"LeftLeg",lower=right?"RightLowerLeg":"LeftLowerLeg";
         var a=angle(arm);
-        float lift=clamp(a.x,-12,109);
+        float lift=clamp(a.x,-39,109);
         // Lift in the scapular plane. Above shoulder level, roll alone would drive the hand into the face.
         float up=smooth((lift-38)/67);
-        float spread=clamp(a.z*s,14,60);
+        // Forearm Z encodes the back-carry blend. Keep the elbow clear of the
+        // mantle during the last part of the draw as the palm rolls forward.
+        float carry=right?clamp(-angle(fore).z/80,0,1):0;
+        float clearance=33*drawArc(carry)+16*smooth(carry*11)*smooth((24-80*carry)/15);
+        float spread=clamp(a.z*s+clearance,14,60);
         float yaw=-s*clamp(10+up*16+a.y*s,-26,40);
         float roll=s*spread*(1-up*.94f);
         // PMX bind pose is abducted 52.9 degrees. Resolve flexion in the arm's
@@ -106,6 +114,13 @@ final class DragonSoulPose {
                 .translate(s*6.732f,27.710f,1.007f)
                 .rotateZ(-rest*D).rotateX(bend*D).rotateZ(rest*D)
                 .translate(-s*6.732f,-27.710f,-1.007f);
+        // Supination belongs on the elbow-wrist axis, not in the wrist joint.
+        if(right){
+            float twist=-104*smooth((carry-.17f)/.58f)+21*smooth((carry-.75f)*4);
+            if(twist!=0)forearm.translate(6.732f,27.710f,1.007f)
+                    .rotate(twist*D,direction.set(3.81f,-2.896f,-.156f).normalize())
+                    .translate(-6.732f,-27.710f,-1.007f);
+        }
         // Keep the elbow and palm in the action plane, but remove most axial
         // roll at the socket. The distal transition returns it along the humerus.
         humerus.set(s*4.321f,-3.268f,.295f).normalize();
@@ -118,10 +133,10 @@ final class DragonSoulPose {
         var wrist=angle(palm);
         var hand=bind(palm,forearm,s*10.542f,24.814f,.851f,clamp(wrist.x,-16,16),0,clamp(wrist.z,-16,16));
         float closure=clamp(wrist.y/90,0,1);
-        if(right)alignSpear(hand,closure);
+        if(right)alignSpear(hand,closure,carry);
         fingers(right,hand,closure);
         var h=angle(upper);
-        var thigh=bind(upper,hips,s*1.68f,21.85f,-.24f,clamp(h.x,-17,96),clamp(h.y,-12,12),s*clamp(h.z*s,3.5f,17));
+        var thigh=bind(upper,hips,s*1.68f,21.85f,-.24f,clamp(h.x,-17,96),clamp(h.y,-12,12),s*clamp(h.z*s,-8,17));
         var shin=bind(lower,thigh,s*1.63f,12.44f,-.12f,clamp(angle(lower).x,-108,-1),0,0);
         String ankle=right?"RightFoot":"LeftFoot";
         bind(ankle,shin,s*1.51f,2.72f,.68f,clamp(angle(ankle).x,-28,16),0,clamp(angle(ankle).z,-8,8));
@@ -166,9 +181,10 @@ final class DragonSoulPose {
     private static Vector3f gripAxis(Matrix4f hand, Vector3f v){
         return hand.transformDirection(-.149f,.112f,.98246f,v).normalize();
     }
-    private void alignSpear(Matrix4f hand,float closure){
+    private void alignSpear(Matrix4f hand,float closure,float carry){
         var a=angle("longspear");
-        float pitch=a.x*D,arc=a.y*D;
+        float sweep=smooth((1-carry)*6)*smooth((carry-.18f)*2);
+        float pitch=(a.x-65*drawArc(carry))*D,arc=(a.y-60*sweep-5*smooth(carry*12)*smooth((.24f-carry)*7))*D;
         float sn=(float)Math.sin(pitch),cs=(float)Math.cos(pitch);
         float sa=(float)Math.sin(arc),ca=(float)Math.cos(arc);
         axis.set(-sn*sa,cs,sn*ca);
@@ -188,7 +204,7 @@ final class DragonSoulPose {
         hand.transformPosition(GRIP_X,GRIP_Y,GRIP_Z,grip);
         // Keep the legacy spear transform separate. The optional shaft extends
         // from -36.25 to +10.25 in bind space, so +13 centres it in the palm.
-        gripOffset=clamp(angle("RightForeArm").y,0,13);
+        gripOffset=clamp(angle("RightForeArm").y-13*smooth(carry*16)*smooth((.35f-carry)*5),0,13);
         slide=13.75f;
         hand.transformDirection(.61f,.79f,0,upVector);
         spear.translation(grip).rotateTowards(axis,upVector).rotateZ(a.z*D)

@@ -87,21 +87,32 @@ def clip(name,events,loop=False):
   # Lead with the pelvis. Counterbalance in the ribcage, neck and trailing foot.
   calm=name in ('hover','stance','carry','fly')
   breath=np.sin(2*np.pi*t/end*(2 if name in ('hover','stance') else 1)) if calm else 0.
+  # Turn the pelvis under a nearly square chest. Depth separates the thighs
+  # before their silhouettes cross. The leading knee remains soft, not locked.
+  resting=name=='hover'
+  if resting:
+   a0=2*np.pi*t/end
+   hip=-7+.55*np.sin(2*a0-.94);knee=11+1.45*np.sin(2*a0-1.56)
+   thigh=14+.65*np.sin(a0);shin=2.2+.35*np.sin(a0-.6)
+   r=-17+.8*np.sin(2*a0-.7);e=12+1.15*breath;s=25+.7*np.sin(a0-.46)
+   pitch,arc=45,-100
   key('Root',t,[-x,y+2.6,-z],'position')
   if name in ('slash','slash_fast','thrust','thrust_fast'):key('Root',t,[0,turn_curve(name,t),0])
-  key('AllBody',t,[lean*.53,lead[1]*.29,bank*.53])
+  key('AllBody',t,[lean*.53,(-16 if resting else lead[1]*.29),bank*.53])
   key('UpBody',t,[lean*.19,turn*.31,bank*.24])
-  key('UpperBody',t,[lean*.28+breath*1.06,turn*.4,bank*.23])
+  key('UpperBody',t,[lean*.28+breath*1.06,(16+turn*.69 if resting else turn*.4),bank*.23])
   key('Head',t,[-lean*.72-1.4+eyes+(lead[0]-lean)*.25,-.83*turn+.22*(lead[1]-turn)+neck,-bank*.68+tilt])
   key('LongHair',t,[np.clip(2.8*(trail[0]-lean),-26,25),0,0])
   for sign,side,arm,bend,spread,h,kneeAngle,grasp in [(1,'Right',r,e,s,hip,knee,hold),(-1,'Left',l,f,b,thigh,shin,curl)]:
    key(side+'Arm',t,[arm,sign*(np.clip(.12*sign*turn,-4,7)-(4 if sign<0 and calm else 0)),sign*spread])
-   key(side+'ForeArm',t,[bend,index if sign<0 else grip(t),0])
+   key(side+'ForeArm',t,[bend,index if sign<0 else grip(t),-80 if resting and sign>0 else 0])
    wrist=0 if sign==1 else (6-13*curl)+.16*(lag[6]-l)+palm
    key(side+'Hand',t,[np.clip((lag[4 if sign==1 else 7]-bend)*.4+wrist,-14,14),90*grasp,0 if sign==1 else sign*(11-21*grasp)])
-   key(side+'Leg',t,[h,(-sign*(2+.04*h) if calm else sign*(3+.12*h)),sign*(3.6+abs(bank)*.18+max(0,h)*.018 if calm else 6+abs(bank)*.36+max(0,h)*.045)])
+   if resting:
+    key(side+'Leg',t,[h,-1 if sign>0 else 2,-sign*2.2])
+   else:key(side+'Leg',t,[h,(-sign*(2+.04*h) if calm else sign*(3+.12*h)),sign*(3.6+abs(bank)*.18+max(0,h)*.018 if calm else 6+abs(bank)*.36+max(0,h)*.045)])
    key(side+'LowerLeg',t,[-kneeAngle,0,0])
-   key(side+'Foot',t,[np.clip((.18*(kneeAngle-h)-25 if calm else .36*(kneeAngle-h)-16),-27,13),0,-sign*4])
+   key(side+'Foot',t,[np.clip((.18*(kneeAngle-h)-25 if calm else .36*(kneeAngle-h)-16),-27,13),0,sign*1.5 if resting else -sign*4])
    w=.64*wing+.36*lag[15]+sign*(.32*bank+fan)+.12*(lag[1]-turn)
    key('fly' if sign==1 else 'fly2',t,[np.clip(.26*w-2,-6,7),sign*(-15+.095*w),sign*w])
   for i,bn in enumerate(['DragonTailDetail','DragonTailMid','DragonTailTip','DragonTailEnd']):

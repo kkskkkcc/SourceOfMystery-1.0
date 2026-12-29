@@ -8,7 +8,9 @@
 
 使用 Python 3、NumPy 和 SciPy 运行 `python tools/dragon_soul/bake_lance_motion.py` 可以重新生成 `coralie.animation.json`、`coralie.animation.bin` 和 `coralie_clocks.animation.json`。生成器从 `dragon_soul.animation.json` 读取表情与口型。修改攻击节奏时同时核对 `DragonSoulBoss` 和 `SoulStrike` 的命中时刻。
 
-待机与警戒时，持枪手固定在枪杆中点。动作表的 `RightForeArm.y` 单独记录长枪沿轴移动的距离，单位为模型单位（每格 16 单位）。数值 13 表示中握，0 表示进攻时的后握。切换动作时这个通道与手腕同步插值，枪尖拖尾跟随移动后的武器坐标。尾巴在骨盆空间叠加四节连续摆动，使用实体时间以避免切招时重置相位。
+待机时左腿伸直在前，右腿略收在后，右手中握，枪尖在背后向下倾斜 45°。进入战斗警戒时先外展手肘，再将长枪带至身前。
+
+动作表的 `RightForeArm.y` 单独记录长枪沿轴移动的距离，单位为模型单位（每格 16 单位）。数值 13 表示中握，0 表示进攻时的后握。`RightForeArm.z` 从 −80 到 0 控制背枪到出枪的过渡，前臂沿肘腕轴旋转。切换动作时握点与手腕同步插值，枪尖拖尾跟随移动后的武器坐标。尾巴在骨盆空间叠加四节连续摆动，使用实体时间以避免切招时重置相位。
 
 ## 默认模型
 
