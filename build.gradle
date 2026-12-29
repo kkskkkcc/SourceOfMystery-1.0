@@ -1,3 +1,6 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
 plugins {
     id 'java'
     id 'eclipse'
@@ -154,10 +157,11 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// `gradle jar` 默认输出开发用 jar（仍带官方字段名），放到玩家 mods/ 里会报
-// NoSuchFieldError: Registries.CREATIVE_MODE_TAB。让 `jar` 走完 `reobfJar`，
-// 并把 SRG 重命名后的 jar 覆盖回 build/libs/，发布到 mods/ 才不会崩。
-jar.finalizedBy('reobfJar')
+// Keep the development namespace out of build/libs, even while reobfJar is running.
+tasks.named('jar', Jar) {
+    destinationDirectory.set(layout.buildDirectory.dir('intermediates/forge'))
+    finalizedBy('reobfJar')
+}
 tasks.register('shaderCheckJar', Jar) {
     archiveClassifier = 'shader-check'
     from sourceSets.main.output
@@ -165,15 +169,36 @@ tasks.register('shaderCheckJar', Jar) {
 }
 reobf { shaderCheckJar {} }
 tasks.named('shaderCheckJar').configure { finalizedBy('reobfShaderCheckJar') }
-afterEvaluate {
-    tasks.named('reobfJar').configure {
-        doLast {
-            def reobfed = file('build/reobfJar/output.jar')
-            def target = file('build/libs/sourceofmystery-1.0.0.jar')
-            if (reobfed.exists()) {
-                target.delete()
-                copy { from reobfed; into 'build/libs'; rename { 'sourceofmystery-1.0.0.jar' } }
+
+// Publish only a verified runtime jar. Do not expose the half-written archive to launchers.
+def runtimeJar = tasks.register('publishForgeJar') {
+    dependsOn 'reobfJar'
+    def target = layout.buildDirectory.file("libs/${base.archivesName.get()}-${project.version}.jar")
+    def runtime = layout.buildDirectory.file('reobfJar/output.jar')
+    inputs.file(runtime)
+    outputs.file(target)
+    doLast {
+        def input = runtime.get().asFile
+        new java.util.zip.ZipFile(input).withCloseable { zip ->
+            def name = 'com/sourceofmystery/mixin/PlayerConnectionTimeMixin.class'
+            def entry = zip.getEntry(name)
+            if (!entry || !zip.getEntry('sourceofmystery.refmap.json') ||
+                    !zip.getInputStream(entry).withCloseable { stream ->
+                        new String(stream.bytes, 'ISO-8859-1').contains('f_9743_')
+                    }) {
+                throw new GradleException('Forge runtime mapping check failed for ServerGamePacketListenerImpl.player')
             }
+        }
+        def dest = target.get().asFile.toPath()
+        Files.createDirectories(dest.parent)
+        def tmp = Files.createTempFile(dest.parent, 'forge-', '.tmp')
+        try {
+            Files.copy(input.toPath(), tmp, StandardCopyOption.REPLACE_EXISTING)
+            Files.move(tmp, dest, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(tmp)
         }
     }
 }
+afterEvaluate { tasks.named('reobfJar').configure { finalizedBy(runtimeJar) } }

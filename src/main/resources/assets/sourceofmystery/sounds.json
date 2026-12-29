@@ -1,4 +1,23 @@
 {
+  "black_dragon.intro_roar": {"subtitle":"subtitles.sourceofmystery.black_dragon.intro_roar","sounds":[{"name":"sourceofmystery:black_dragon/intro_roar","preload":true}]},
+  "black_dragon.attack_roar": {"subtitle":"subtitles.sourceofmystery.black_dragon.attack_roar","sounds":[{"name":"sourceofmystery:black_dragon/attack_roar","preload":true}]},
+  "black_dragon.draw": {"subtitle":"subtitles.sourceofmystery.black_dragon.draw","sounds":[{"name":"sourceofmystery:black_dragon/draw","preload":true}]},
+  "black_dragon.beam": {"subtitle":"subtitles.sourceofmystery.black_dragon.beam","sounds":[{"name":"sourceofmystery:black_dragon/beam","preload":true}]},
+  "black_dragon.claw": {"subtitle":"subtitles.sourceofmystery.black_dragon.claw","sounds":[{"name":"sourceofmystery:black_dragon/claw","preload":true}]},
+  "black_dragon.descent": {"sounds":[{"name":"sourceofmystery:black_dragon/descent","preload":true}]},
+  "black_dragon.pulse": {"sounds":[{"name":"sourceofmystery:black_dragon/pulse","preload":true}]},
+  "black_dragon.sting": {"sounds":[{"name":"sourceofmystery:black_dragon/sting","preload":true}]},
+  "black_dragon.quake": {"sounds":[{"name":"sourceofmystery:black_dragon/quake","preload":true}]},
+  "black_dragon.rise": {"sounds":[{"name":"sourceofmystery:black_dragon/rise","preload":true}]},
+  "black_dragon.inhale": {"sounds":[{"name":"sourceofmystery:black_dragon/inhale","preload":true}]},
+  "black_dragon.hover": {"sounds":[{"name":"sourceofmystery:black_dragon/hover","preload":true}]},
+  "black_dragon.plunge": {"sounds":[{"name":"sourceofmystery:black_dragon/plunge","preload":true}]},
+  "black_dragon.landing": {"sounds":[{"name":"sourceofmystery:black_dragon/landing","preload":true}]},
+  "black_dragon.disperse": {"subtitle":"subtitles.sourceofmystery.black_dragon.intro_roar","sounds":[{"name":"sourceofmystery:black_dragon/disperse","preload":true}]},
+  "black_dragon.orbit": {"sounds":[{"name":"sourceofmystery:black_dragon/orbit","preload":true}]},
+  "black_dragon.dive": {"sounds":[{"name":"sourceofmystery:black_dragon/dive","preload":true}]},
+  "black_dragon.impact": {"sounds":[{"name":"sourceofmystery:black_dragon/impact","preload":true}]},
+  "black_dragon.growl": {"sounds":[{"name":"sourceofmystery:black_dragon/growl","preload":true}]},
   "dragon_soul.teleport_charge": {
     "subtitle": "subtitles.sourceofmystery.dragon_soul.teleport_charge",
     "sounds": [

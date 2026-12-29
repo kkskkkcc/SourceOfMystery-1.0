@@ -1,10 +1,7 @@
 package com.sourceofmystery.entity;
 
 import com.sourceofmystery.item.ChestplateEffectHandler;
-import com.sourceofmystery.guardian.GuardianShields;
 import com.sourceofmystery.item.ModItems;
-import com.sourceofmystery.network.BossIntroPacket;
-import com.sourceofmystery.network.ModNetwork;
 import com.sourceofmystery.sound.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -15,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -23,7 +19,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,7 +26,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -43,13 +37,11 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -69,17 +61,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 龙魂 Boss：末影龙死亡动画完全播完后，在它消失的位置撕开空间裂缝出场，之后是一位敏捷的持枪女将军。
- * <p>
- * 出场：威压音效 → 空间裂缝（VoidRift，虚空模型）裂开、撕开 → 龙魂化作残影高速冲出 → 雷鸣中盘旋两圈
- * → 加速俯冲砸地 → 地震冲击 → 缓缓起身持枪、龙吟、喊出台词、定姿。期间附近玩家的镜头会自动对准她（BossIntroPacket），她本人无敌。
- * <p>
- * 战斗（魂类）：每一招都有前摇和后摇。近战（劈 20 / 刺 15 / 砍 10，均为范围判定）、踢（击飞 10 格）、
+ * 末地城龙魂精英。保留旧实体 ID，旧存档加载后直接进入战斗。
+ * 战斗（魂类）：每一招都有前摇和后摇。近战（劈 20 / 刺 16 / 砍 18，均为范围判定）、踢（击飞 10 格）、
  * 抓（带上 20 格高空后抛下）离得远时先瞬移：通常有蓄力前摇，但也会突然无前摇瞬移、直接出快招。
  * 远程有法阵龙息（5 发）和掷枪（命中后飞回手中）。出招后按概率接转枪、挑衅或喘息等后摇，这些时间就是玩家的反击窗口。
  * 玩家吃东西 / 喝药时她一定会大前摇瞬移过去抓人。
  * <p>
- * 大招「龙魂解放」：每次出招有 20% 概率改为大招（冷却 2 分钟）——瞬移贴身，5 秒内每秒 3 击，期间无敌，
+ * 大招「龙魂解放」：每次出招有 6% 概率改为大招（冷却 2 分钟）——瞬移贴身，5 秒内每秒 3 击，期间无敌，
  * 被打中的玩家陷入黑暗直到大招结束。
  * <p>
  * 语音：日语女声台词，播放时触发对应表情和口型（face 控制器），并在动作栏显示中文字幕。
@@ -96,8 +84,8 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private static final String FACE_CONTROLLER = "face";
 
     private static final RawAnimation HOVER = RawAnimation.begin().thenLoop("boss_hover");
+    private static final RawAnimation FLIGHT = RawAnimation.begin().thenLoop("boss_fly");
     private static final RawAnimation STANCE = RawAnimation.begin().thenLoop("boss_stance");
-    private static final RawAnimation FLY = RawAnimation.begin().thenLoop("boss_fly");
     private static final RawAnimation CARRY = RawAnimation.begin().thenLoop("boss_carry");
     private static final RawAnimation BLINK = RawAnimation.begin().thenLoop("boss_blink");
     private static final RawAnimation SPEAR_HIDDEN = RawAnimation.begin().thenLoop("boss_spear_hidden");
@@ -105,47 +93,22 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     // 一次性动作：触发名与动画名一致（动画名去掉 boss_ 前缀）
     private static final String[] ACTIONS = {
             "teleport_charge", "teleport_arrive", "cleave", "thrust", "slash", "kick", "grab", "grab_throw",
-            "magic", "spear_throw", "spear_catch", "flourish", "taunt", "pant", "intro_emerge", "intro_point", "intro_dive",
+            "magic", "spear_throw", "spear_catch", "flourish", "taunt", "pant",
             "cleave_fast", "thrust_fast", "slash_fast", "grab_fast"
     };
     private static final String ULTIMATE_ANIM = "ultimate";
 
     // ==================== 同步数据 ====================
-    private static final int MODE_HIDDEN = 0; // 出场：还在裂缝里
-    private static final int MODE_FLY = 1;    // 出场：飞行
-    private static final int MODE_HOVER = 2;  // 悬停（出场定格 / 没有目标）
+    private static final int MODE_HOVER = 2;  // 无目标时悬停
     private static final int MODE_FIGHT = 3;  // 战斗姿态
     private static final int MODE_CARRY = 4;  // 抓着玩家飞上高空
     private static final EntityDataAccessor<Integer> DATA_MODE =
             SynchedEntityData.defineId(DragonSoulBoss.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_SPEAR_OUT =
             SynchedEntityData.defineId(DragonSoulBoss.class, EntityDataSerializers.BOOLEAN);
-    /** 出场中隐藏本体，见 {@link #isInvisible()} */
-    private static final EntityDataAccessor<Boolean> DATA_HIDDEN =
-            SynchedEntityData.defineId(DragonSoulBoss.class, EntityDataSerializers.BOOLEAN);
     /** 高速移动中：客户端留下残影，并且不做位置插值的"瞬移判定" */
     private static final EntityDataAccessor<Boolean> DATA_TRAIL =
             SynchedEntityData.defineId(DragonSoulBoss.class, EntityDataSerializers.BOOLEAN);
-
-    // ==================== 出场时间轴（tick） ====================
-    private static final int RIFT_START = 30;                                          // 前 1.5 秒只有威压音效
-    private static final int RIFT_TORN = RIFT_START + VoidRift.GROW_TICKS + VoidRift.TEAR_TICKS; // 裂缝被撕开
-    private static final int DASH_START = RIFT_TORN + 22;                              // 撕开后虚空静止约 1 秒，她才冲出来
-    private static final int DASH_TICKS = 5;                                           // 0.25 秒冲出 20 格：只看得见残影
-    private static final int DASH_END = DASH_START + DASH_TICKS;
-    private static final int RIFT_CLOSE = DASH_END + 20;
-    private static final int CIRCLE_TICKS = 80;                                        // 4 秒盘旋两圈
-    private static final int CIRCLE_END = DASH_END + CIRCLE_TICKS;
-    private static final int DESCEND_TICKS = 24;                                       // 加速俯冲到地面
-    private static final int DESCEND_END = CIRCLE_END + DESCEND_TICKS;
-    private static final int POINT_START = DESCEND_END;
-    private static final int ROAR_TICK = POINT_START + 8;
-    private static final int LINE_TICK = POINT_START + 22;
-    public static final int INTRO_TICKS = POINT_START + 104;                            // 砸地、缓慢起身、持刃定姿
-    private static final double CIRCLE_RADIUS = 20.0;
-    private static final double LANDING_DISTANCE = 9.0;   // 降落点距玩家的水平距离
-    private static final double LANDING_HEIGHT = 0.04;     // 避免脚底与地表闪烁的微小偏移
-    private static final double CAMERA_RANGE = 160.0;
 
     // ==================== 战斗参数 ====================
     private static final double PREFERRED_DISTANCE = 8.5;   // 不出招时和目标保持的距离
@@ -160,16 +123,16 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private static final int ARRIVE_TICKS = 4;              // 落地后稍作停顿，再起手出招
     private static final double QUICK_BLINK_CHANCE = 0.3;   // 无前摇瞬移直接出快招的概率
     private static final double QUICK_BLINK_CHANCE_LOW_HP = 0.45;
-    private static final int FAST_HIT_TICK = 5;             // 快招 0.25 秒就命中
+    private final Set<Integer> swept=new HashSet<>();
 
-    private static final float CLEAVE_DAMAGE = 50.0f;
-    private static final float THRUST_DAMAGE = 40.0f;
-    private static final float SLASH_DAMAGE = 45.0f;
-    private static final float KICK_DAMAGE = 20.0f;
-    private static final float GRAB_DAMAGE = 10.0f;
+    private static final float CLEAVE_DAMAGE = 20.0f;
+    private static final float THRUST_DAMAGE = 16.0f;
+    private static final float SLASH_DAMAGE = 18.0f;
+    private static final float KICK_DAMAGE = 10.0f;
+    private static final float GRAB_DAMAGE = 6.0f;
     private static final double CLEAVE_RADIUS = 3.8;         // 劈：枪尖砸地，落点周围一圈
-    private static final double SLASH_RANGE = 5.0;           // 砍：身前约 230 度的大横扫
-    private static final double THRUST_RANGE = 6.0;          // 刺：一条直线上的都会被贯穿
+
+
     private static final double KICK_HORIZONTAL = 1.0;       // 约击飞 10 格
     private static final double KICK_VERTICAL = 0.45;
     private static final double CARRY_HEIGHT = 20.0;
@@ -188,10 +151,10 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private static final int MAX_COMBO = 2;
 
     // 大招「龙魂解放」
-    private static final double ULTIMATE_CHANCE = 0.2;
+    private static final double ULTIMATE_CHANCE = 0.06;
     private static final int ULTIMATE_COOLDOWN = 2400;     // 2 分钟
     private static final int ULT_START_TICKS = 10;         // 起手（boss_ult_start 0.5 秒）
-    private static final int ULT_FLURRY_TICKS = 100;       // 5 秒乱舞（boss_ult_flurry 1 秒 × 5）
+    private static final int ULT_FLURRY_TICKS = 100;       // 5 秒乱舞（十五击连续动作）
     private static final int ULT_FINISH_TICKS = 16;        // 收招（boss_ult_finish 0.8 秒）
     private static final int ULT_TOTAL = ULT_START_TICKS + ULT_FLURRY_TICKS + ULT_FINISH_TICKS;
     private static final int[] ULT_HIT_TICKS = {3, 10, 16}; // 乱舞每秒的三次命中（对应动画 0.15 / 0.48 / 0.81 秒）
@@ -218,8 +181,8 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
      */
     private enum Attack {
         CLEAVE("cleave", 17, 34, true),
-        THRUST("thrust", 14, 28, true),
-        SLASH("slash", 11, 24, true),
+        THRUST("thrust", SoulStrike.PIERCE, 19, true),
+        SLASH("slash", SoulStrike.SWEEP, 41, true),
         KICK("kick", 12, 24, true),
         GRAB("grab", 12, 20, true),
         MAGIC("magic", 16, 48, false),
@@ -246,15 +209,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private enum State { IDLE, TELEPORT_CHARGE, TELEPORT_ARRIVE, ATTACK, CARRY_UP, THROW, WAIT_SPEAR, CATCH, RECOVERY, ULTIMATE }
 
     // ==================== 状态 ====================
-    private boolean introDone = true; // 用 /summon 直接召唤时没有出场动画
-    private int introTick;
-    private Vec3 riftPos = Vec3.ZERO;
-    private Vec3 emergeDir = new Vec3(1, 0, 0);
-    private Vec3 descendFrom = Vec3.ZERO;
-    private Vec3 descendTo = Vec3.ZERO;
-    @Nullable
-    private VoidRift rift;
-
     private State state = State.IDLE;
     private int stateTick;
     private Attack attack = Attack.SLASH;
@@ -267,8 +221,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private int magicCooldown;
     private int spearCooldown;
     private int ultimateCooldown = 600;   // 开战 30 秒内不放大招
-    private int strafeSign = 1;
-    private int strafeTimer;
     @Nullable
     private Vec3 teleportDest;
     private int recoveryTicks;
@@ -292,30 +244,25 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
 
     public static final int AFTERIMAGE_LIFE = 8;
     public final List<Afterimage> afterimages = new ArrayList<>();
-    /** 客户端：渲染器画残影期间为 true，让出场隐藏的本体也能画出残影 */
-    public boolean renderingAfterimages;
-
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private final ServerBossEvent bossEvent;
 
     public DragonSoulBoss(EntityType<? extends DragonSoulBoss> type, Level level) {
         super(type, level);
-        this.xpReward = 500;
+        this.xpReward = 45;
         Component name = Component.translatable("entity.sourceofmystery.dragon_soul")
                 .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD);
         this.setCustomName(name);
         this.setNoGravity(true);
-        this.bossEvent = new ServerBossEvent(name, BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.ATTACK_DAMAGE, CLEAVE_DAMAGE)
-                .add(Attributes.ARMOR, 30.0)
-                .add(Attributes.MAX_HEALTH, 5000.0)
+                .add(Attributes.ARMOR, 14.0)
+                .add(Attributes.MAX_HEALTH, 480.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.28)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
-                .add(Attributes.FOLLOW_RANGE, 100.0);
+                .add(Attributes.FOLLOW_RANGE, 36.0);
     }
 
     @Override
@@ -324,7 +271,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
         this.entityData.define(DATA_MODE, MODE_FIGHT);
         this.entityData.define(DATA_SPEAR_OUT, false);
         this.entityData.define(DATA_TRAIL, false);
-        this.entityData.define(DATA_HIDDEN, false);
     }
 
     @Override
@@ -345,31 +291,22 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
         return this.entityData.get(DATA_SPEAR_OUT);
     }
 
-    /** 由生成逻辑在加入世界之前调用 */
-    public void prepareHidden() {
-        setHidden(true);
+    private float previousFocus,visualFocus;
+    private boolean gliding;
+    private String motionAction;
+    private int motionRevision,motionStart;
+    public String soulAction(){return motionAction;}
+    public int soulActionRevision(){return motionRevision;}
+    public int soulActionStart(){return motionStart;}
+    public String soulBase(){
+        return switch(mode()){
+            case MODE_CARRY -> "carry";
+            case MODE_FIGHT -> gliding?"fly":"stance";
+            default -> "hover";
+        };
     }
-
-    /**
-     * 出场时隐藏本体，只看得见残影。不能用原版隐身标记：LivingEntity 第一次 tick 状态效果时
-     * 会按有没有隐身药水把它重置成可见，导致裂缝还没撕开就看见了她。
-     */
-    private void setHidden(boolean hidden) {
-        this.entityData.set(DATA_HIDDEN, hidden);
-    }
-
-    public boolean hidden() {
-        return this.entityData.get(DATA_HIDDEN);
-    }
-
-    /** 隐身药水造成的隐身（不算出场时的隐藏） */
-    public boolean potionInvisible() {
-        return super.isInvisible();
-    }
-
-    @Override
-    public boolean isInvisible() {
-        return (hidden() && !renderingAfterimages) || super.isInvisible();
+    public float soulFocus(float partial){
+        return previousFocus+(visualFocus-previousFocus)*partial;
     }
 
     public boolean trail() {
@@ -380,232 +317,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private void startTrail(int ticks) {
         trailTicks = Math.max(trailTicks, ticks);
         this.entityData.set(DATA_TRAIL, true);
-    }
-
-    // ==================== 出场 ====================
-
-    /**
-     * 由 DragonSoulSpawnHandler 在生成后立即调用：从 riftPos 撕开裂缝出场。
-     * （生成前就已经设成隐身，避免客户端在第一帧看到她）
-     */
-    public void beginIntro(ServerLevel level, Vec3 riftPos) {
-        this.riftPos = riftPos;
-        this.introDone = false;
-        this.introTick = 0;
-        this.setPos(riftPos);
-        this.setHidden(true);
-        this.setMode(MODE_HIDDEN);
-        this.bossEvent.setVisible(false);
-
-        Player nearest = level.getNearestPlayer(riftPos.x, riftPos.y, riftPos.z, CAMERA_RANGE, false);
-        if (nearest != null) {
-            Vec3 toPlayer = horizontal(nearest.position().subtract(riftPos));
-            if (toPlayer.lengthSqr() > 1.0E-4) {
-                emergeDir = toPlayer.normalize();
-            }
-        }
-        for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(riftPos) < CAMERA_RANGE * CAMERA_RANGE) {
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BossIntroPacket(this.getId(), INTRO_TICKS));
-            }
-        }
-    }
-
-    private void tickIntro(ServerLevel level) {
-        introTick++;
-        if (introTick == 1) {
-            notifyNearby(level, ModSounds.DRAGON_SOUL_OMEN.get(), 1.0f);
-        }
-        if (introTick == RIFT_START) {
-            // 空间裂缝：虚空模型，平面朝向玩家
-            rift = ModEntities.VOID_RIFT.get().create(level);
-            if (rift != null) {
-                rift.moveTo(riftPos.x, riftPos.y + 2.0, riftPos.z, yawOf(emergeDir), 0);
-                level.addFreshEntity(rift);
-            }
-            notifyNearby(level, ModSounds.DRAGON_SOUL_RIFT.get(), 0.7f);
-        }
-        if (introTick == RIFT_TORN) {
-            notifyNearby(level, ModSounds.DRAGON_SOUL_RIFT.get(), 1.0f);
-            notifyNearby(level, SoundEvents.GLASS_BREAK, 0.5f);
-        }
-        if (introTick == RIFT_CLOSE && rift != null) {
-            rift.close();
-        }
-        if (introTick == DASH_START - 1) {
-            startTrail(POINT_START - DASH_START + 1); // 先通知客户端；直到定格指向玩家之前都只看得见残影
-        }
-
-        Vec3 dashEnd = riftPos.add(emergeDir.scale(CIRCLE_RADIUS));
-        if (introTick < DASH_START) {
-            this.setPos(riftPos);
-            faceDirection(emergeDir, 1.0f);
-        } else if (introTick < DASH_END) {
-            if (introTick == DASH_START) {
-                this.setMode(MODE_FLY);
-                this.playSound(ModSounds.DRAGON_SOUL_TELEPORT.get(), 3.0f, 0.8f);
-                this.playSound(ModSounds.DRAGON_SOUL_WINGS.get(), 3.0f, 0.7f);
-            }
-            double u = easeOut((introTick - DASH_START + 1) / (double) DASH_TICKS);
-            moveSmoothlyTo(riftPos.lerp(dashEnd, u));
-            faceDirection(emergeDir, 1.0f);
-        } else if (introTick < CIRCLE_END) {
-            if (introTick == DASH_END) {
-                this.triggerAnim(ACTION_CONTROLLER, "intro_emerge"); // 急停、展翼
-                this.playSound(ModSounds.DRAGON_SOUL_WINGS.get(), 3.0f, 0.9f);
-            }
-            tickCircle(level);
-        } else if (introTick < DESCEND_END) {
-            if (introTick == CIRCLE_END) {
-                descendFrom = this.position();
-                descendTo = landingPoint(level);
-                this.setHidden(false);
-                this.triggerAnim(ACTION_CONTROLLER, "intro_dive");
-            }
-            double progress = (introTick - CIRCLE_END) / (double) DESCEND_TICKS;
-            double u = progress * progress * progress;
-            Vec3 pos = descendFrom.lerp(descendTo, u);
-            // 轻微的弧线，看起来像滑翔而不是直线平移
-            Vec3 side = horizontal(descendTo.subtract(descendFrom)).cross(new Vec3(0, 1, 0));
-            if (side.lengthSqr() > 1.0E-4) {
-                pos = pos.add(side.normalize().scale(Math.sin(u * Math.PI) * 1.2));
-            }
-            Vec3 previous = this.position();
-            moveSmoothlyTo(pos);
-            Player nearest = nearestPlayer(level);
-            if (u > 0.7 && nearest != null) {
-                faceDirection(nearest.position().subtract(this.position()), 0.2f);
-            } else {
-                faceDirection(pos.subtract(previous), 0.3f);
-            }
-            if (introTick % 16 == 0) {
-                this.playSound(ModSounds.DRAGON_SOUL_WINGS.get(), 2.5f, 0.9f);
-            }
-        } else {
-            if (introTick == POINT_START) {
-                // 服务端真正落地，再播放压身、起身和持刃定姿。
-                this.setPos(descendTo);
-                impactGround(level);
-                this.setHidden(false);
-                this.entityData.set(DATA_TRAIL, false);
-                trailTicks = 0;
-                level.sendParticles(ParticleTypes.REVERSE_PORTAL, this.getX(), this.getY() + 2, this.getZ(), 80, 1.2, 1.6, 1.2, 0.15);
-                this.setMode(MODE_FIGHT);
-                this.triggerAnim(ACTION_CONTROLLER, "intro_point");
-            }
-            this.setDeltaMovement(Vec3.ZERO);
-            Player nearest = nearestPlayer(level);
-            if (nearest != null) {
-                faceDirection(nearest.position().subtract(this.position()), 0.25f);
-            }
-            if (introTick == ROAR_TICK) {
-                notifyNearby(level, ModSounds.DRAGON_SOUL_ROAR.get(), 1.0f);
-                level.sendParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + 2, this.getZ(), 1, 0, 0, 0, 0);
-            }
-            if (introTick == LINE_TICK) {
-                speak("intro", true);
-            }
-        }
-
-        if (introTick >= POINT_START && introTick < POINT_START + 18 && introTick % 2 == 0) {
-            groundShockwave(level, introTick - POINT_START);
-        }
-        if (introTick >= INTRO_TICKS) {
-            finishIntro();
-        }
-    }
-
-    /** Expanding ground shockwave; cosmetic only, never destroys village terrain. */
-    private void impactGround(ServerLevel level) {
-        this.playSound(SoundEvents.GENERIC_EXPLODE, 4.0f, 0.65f);
-        this.playSound(SoundEvents.IRON_GOLEM_REPAIR, 2.0f, 0.5f);
-        for (ServerPlayer player : level.players()) {
-            double distance = player.distanceTo(this);
-            if (distance < 48) {
-                float strength = (float) (2.8 * (1.0 - distance / 48.0));
-                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                        new com.sourceofmystery.network.ScreenEffectPacket(0, 22, strength));
-            }
-        }
-    }
-
-    private void groundShockwave(ServerLevel level, int age) {
-        double radius = 0.7 + age * 0.65;
-        for (int i = 0; i < 48; i++) {
-            double angle = i * Math.PI * 2.0 / 48;
-            double x = getX() + Math.cos(angle) * radius;
-            double z = getZ() + Math.sin(angle) * radius;
-            double y = groundY(level, x, z, getY());
-            net.minecraft.core.BlockPos ground = net.minecraft.core.BlockPos.containing(x, y - 0.1, z);
-            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
-                    ParticleTypes.BLOCK, level.getBlockState(ground)), x, y + 0.08, z,
-                    3, 0.12, 0.18, 0.12, 0.12);
-        }
-    }
-
-    private void tickCircle(ServerLevel level) {
-        double u = (introTick - DASH_END) / (double) CIRCLE_TICKS;
-        double startAngle = Math.atan2(emergeDir.z, emergeDir.x);
-        double angle = startAngle + u * Math.PI * 4; // 两圈
-        double y = riftPos.y + 3.0 * Math.sin(u * Math.PI * 4);
-        Vec3 pos = new Vec3(riftPos.x + Math.cos(angle) * CIRCLE_RADIUS, y, riftPos.z + Math.sin(angle) * CIRCLE_RADIUS);
-        moveSmoothlyTo(pos);
-        faceDirection(new Vec3(-Math.sin(angle), 0, Math.cos(angle)), 0.5f);
-
-        // 盘旋期间天空中雷声轰鸣
-        if (introTick % 8 == 0) {
-            double a = this.random.nextDouble() * Math.PI * 2;
-            double r = 8 + this.random.nextDouble() * 30;
-            double x = riftPos.x + Math.cos(a) * r;
-            double z = riftPos.z + Math.sin(a) * r;
-            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
-            if (bolt != null) {
-                bolt.moveTo(x, groundY(level, x, z, riftPos.y - 25), z);
-                bolt.setVisualOnly(true);
-                level.addFreshEntity(bolt);
-            }
-        }
-        if (introTick % 16 == 0) {
-            this.playSound(ModSounds.DRAGON_SOUL_WINGS.get(), 3.0f, 0.9f);
-        }
-    }
-
-    /**
-     * 降落点：最近玩家与当前位置连线上、距玩家 9 格的地面位置，落地和起身使用同一个世界坐标
-     */
-    private Vec3 landingPoint(ServerLevel level) {
-        Player player = nearestPlayer(level);
-        if (player == null) {
-            return new Vec3(riftPos.x, groundY(level, riftPos.x, riftPos.z, riftPos.y - 10) + LANDING_HEIGHT, riftPos.z);
-        }
-        Vec3 dir = horizontal(this.position().subtract(player.position()));
-        dir = dir.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : dir.normalize();
-        Vec3 spot = player.position().add(dir.scale(LANDING_DISTANCE));
-        double ground = groundY(level, spot.x, spot.z, player.getY());
-        return new Vec3(spot.x, ground + LANDING_HEIGHT, spot.z);
-    }
-
-    private void finishIntro() {
-        introDone = true;
-        engageSpoken = true; // 出场已经喊过台词
-        this.setHidden(false);
-        this.setMode(MODE_FIGHT);
-        this.bossEvent.setVisible(true);
-        this.cooldown = 20;
-        if (rift != null && rift.isAlive()) {
-            rift.close();
-        }
-        if (this.level() instanceof ServerLevel level) {
-            DragonSoulSpawnHandler.announceArrival(level);
-        }
-    }
-
-    private void notifyNearby(ServerLevel level, SoundEvent sound, float pitch) {
-        for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(this) < CAMERA_RANGE * CAMERA_RANGE) {
-                player.playNotifySound(sound, SoundSource.HOSTILE, 1.0f, pitch);
-            }
-        }
     }
 
     // ==================== 语音 ====================
@@ -653,20 +364,18 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide) {
+            double dx=getX()-xo,dz=getZ()-zo;
+            gliding=dx*dx+dz*dz>(gliding?.0049:.0144);
+            previousFocus=visualFocus;
+            visualFocus+=((mode()==MODE_HOVER?0:1)-visualFocus)*.21f;
             tickAfterimages();
             return;
         }
         ServerLevel level = (ServerLevel) this.level();
         tickCounter++;
-        this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
         if (voiceBusy > 0) voiceBusy--;
         if (trailTicks > 0 && --trailTicks == 0) {
             this.entityData.set(DATA_TRAIL, false);
-        }
-
-        if (!introDone) {
-            tickIntro(level);
-            return;
         }
 
         if (tickCounter % 20 == 0) {
@@ -685,6 +394,13 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
             speak("half", true);
         }
 
+        if(!castShots.isEmpty()){
+            castShots.removeIf(shot->!shot.isAlive()||shot.tickCount>44);
+            for(var shot:castShots){
+                Vec3 tail=shot.position().subtract(shot.getDeltaMovement().scale(.72));
+                level.sendParticles(MAGIC_CIRCLE,tail.x,tail.y+.35,tail.z,2,.06,.06,.06,.015);
+            }
+        }
         tickFight(level);
     }
 
@@ -695,7 +411,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
         float now = this.tickCount;
         afterimages.removeIf(a -> now - a.born() > AFTERIMAGE_LIFE);
         boolean moved = this.distanceToSqr(this.xo, this.yo, this.zo) > 0.01;
-        if (trail() && moved && !potionInvisible()) {
+        if (trail() && moved && !isInvisible()) {
             for (int i = 0; i < 3; i++) {
                 double u = i / 3.0;
                 afterimages.add(new Afterimage(Mth.lerp(u, this.xo, this.getX()), Mth.lerp(u, this.yo, this.getY()),
@@ -705,7 +421,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     }
 
     /**
-     * 不使用原版移动（会被 FlyingMoveControl 之类拽走），所有位移都在 tickFight / tickIntro 里显式计算
+     * 不使用原版移动（会被 FlyingMoveControl 之类拽走），所有位移都在 tickFight 里显式计算
      */
     @Override
     public void travel(Vec3 travelVector) {
@@ -777,28 +493,24 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
 
     private void hoverInPlace() {
         this.setDeltaMovement(this.getDeltaMovement().scale(0.8));
-        double bob = Math.sin(tickCounter * 0.08) * 0.02;
+        double bob = Math.sin(tickCounter * 0.052) * 0.0024;
         this.move(MoverType.SELF, new Vec3(0, bob, 0));
     }
 
     /**
-     * 不出招时：与目标保持约 8.5 格距离，绕着目标缓慢横移，时不时换方向
+     * 警戒时稳定悬停，离开警戒距离才沿径向调整站位。
      */
     private void tickIdle(ServerLevel level, LivingEntity target) {
         faceTowards(target, 0.4f);
-        if (--strafeTimer <= 0) {
-            strafeSign = this.random.nextBoolean() ? 1 : -1;
-            strafeTimer = 60 + this.random.nextInt(60);
-        }
         Vec3 fromTarget = horizontal(this.position().subtract(target.position()));
         if (fromTarget.lengthSqr() < 1.0E-4) {
             fromTarget = new Vec3(1, 0, 0);
         }
-        fromTarget = fromTarget.normalize();
-        Vec3 tangent = new Vec3(-fromTarget.z, 0, fromTarget.x).scale(strafeSign * 0.35);
-        Vec3 desired = target.position().add(fromTarget.add(tangent).normalize().scale(PREFERRED_DISTANCE))
-                .add(0, HOVER_ABOVE_TARGET + Math.sin(tickCounter * 0.08) * 0.4, 0);
-        Vec3 velocity = desired.subtract(this.position()).scale(0.08);
+        double error = PREFERRED_DISTANCE - fromTarget.length();
+        double radial = Math.copySign(Math.max(0,Math.abs(error)-0.55),error);
+        double height = target.getY() + HOVER_ABOVE_TARGET - getY();
+        Vec3 velocity = fromTarget.normalize().scale(radial * 0.08)
+                .add(0, height * .08, 0);
         if (velocity.length() > MAX_MOVE_SPEED) {
             velocity = velocity.normalize().scale(MAX_MOVE_SPEED);
         }
@@ -846,7 +558,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     private void engage(ServerLevel level, Attack next, LivingEntity target) {
         attack = next;
         punishing = false;
-        if (next.melee && this.distanceTo(target) > TELEPORT_TRIGGER_DISTANCE) {
+        if (next.melee && this.distanceTo(target) > (next==Attack.SLASH ? SoulStrike.REACH : TELEPORT_TRIGGER_DISTANCE)) {
             boolean lowHp = this.getHealth() < this.getMaxHealth() * 0.5;
             double quick = lowHp ? QUICK_BLINK_CHANCE_LOW_HP : QUICK_BLINK_CHANCE;
             if (next.hasFast() && this.random.nextDouble() < quick) {
@@ -956,16 +668,18 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     // ==================== 出招 ====================
 
     private int hitTick() {
-        return fastAttack ? FAST_HIT_TICK : attack.hitTick;
+        if(!fastAttack)return attack.hitTick;
+        return attack==Attack.SLASH?SoulStrike.CHAIN_SWEEP:SoulStrike.QUICK;
     }
 
     private int attackLength() {
-        return fastAttack ? attack.length - attack.hitTick + FAST_HIT_TICK : attack.length;
+        return fastAttack ? attack.length - attack.hitTick + hitTick() : attack.length;
     }
 
     private void startAttack(Attack next, boolean fast) {
         attack = next;
         fastAttack = fast && next.hasFast();
+        swept.clear();
         hitLanded = false;
         enterState(State.ATTACK);
         this.setDeltaMovement(Vec3.ZERO);
@@ -1006,20 +720,17 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
                 if (stateTick == hit - 2) this.playSound(ModSounds.DRAGON_SOUL_THRUST.get(), 1.5f, 1.0f);
                 if (stateTick >= hit - 2 && stateTick <= hit + 1) {
                     // 突刺时向前冲一小段
-                    this.move(MoverType.SELF, forward().scale(0.55));
+                    this.move(MoverType.SELF, forward().scale(0.19));
                 }
                 if (stateTick == hit) {
-                    Vec3 tip = this.position().add(forward().scale(THRUST_RANGE * 0.6)).add(0, 1.2, 0);
-                    level.sendParticles(ParticleTypes.CRIT, tip.x, tip.y, tip.z, 14, 1.6, 0.3, 1.6, 0.1);
-                    hitAll(victimsInFront(level, THRUST_RANGE, 0.75), THRUST_DAMAGE);
+                    Vec3 tip = this.position().add(forward().scale(SoulStrike.LENGTH * 0.82)).add(0, 1.2, 0);
+                    level.sendParticles(ParticleTypes.CRIT, tip.x, tip.y, tip.z, 7, .13, .13, .13, .035);
+                    hitAll(weaponTargets(level,0,false),THRUST_DAMAGE);
                 }
             }
             case SLASH -> {
-                if (stateTick == hit - 2) this.playSound(ModSounds.DRAGON_SOUL_SLASH.get(), 1.5f, 1.0f);
-                if (stateTick == hit) {
-                    sweepParticles(level, SLASH_RANGE * 0.7);
-                    hitAll(victimsInFront(level, SLASH_RANGE, -0.4), SLASH_DAMAGE);
-                }
+                if(stateTick==hit-3)this.playSound(ModSounds.DRAGON_SOUL_SLASH.get(),1.5f,.87f);
+                if(Math.abs(stateTick-hit)<=3)hitAll(weaponTargets(level,stateTick-hit,true),SLASH_DAMAGE);
             }
             case KICK -> {
                 if (stateTick == hit) {
@@ -1110,8 +821,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
      */
     private boolean canHit(LivingEntity e) {
         return e != this && e.isAlive() && !e.isSpectator() && !this.hasPassenger(e)
-                && !(e instanceof Player p && p.isCreative())
-                && !GuardianShields.shieldedFromBoss(e); // 守护结界里的目标碰不到
+                && !(e instanceof Player p && p.isCreative());
     }
 
     /**
@@ -1129,6 +839,22 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
                 return false;
             }
             return flat.lengthSqr() < 0.25 || flat.normalize().dot(look) >= minDot;
+        });
+    }
+
+    private List<LivingEntity> weaponTargets(ServerLevel level,int step,boolean sweep){
+        Vec3 look=forward();
+        double distance=sweep?SoulStrike.REACH:SoulStrike.LENGTH;
+        return level.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(distance,3,distance),victim->{
+            if(!canHit(victim)||sweep&&swept.contains(victim.getId()))return false;
+            var box=victim.getBoundingBox();
+            double y=getY()+1.35,half=sweep?1.22:.58;
+            if(box.minY>y+half||box.maxY<y-half)return false;
+            double dx=victim.getX()-getX(),dz=victim.getZ()-getZ();
+            double ahead=dx*look.x+dz*look.z,side=dz*look.x-dx*look.z;
+            double radius=victim.getBbWidth()*.5;
+            if(!sweep)return SoulStrike.thrust(ahead,side,radius);
+            return SoulStrike.sweep(step,ahead,side,radius)&&swept.add(victim.getId());
         });
     }
 
@@ -1347,8 +1073,9 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
 
     // ---------- 法阵龙息 ----------
 
+    private final List<DragonFireball> castShots=new ArrayList<>();
     private void tickMagic(ServerLevel level, LivingEntity target) {
-        Vec3 hand = handPosition();
+        Vec3 hand = this.position().add(forward().scale(.65)).add(0,1.6,0);
         if (stateTick >= 10 && stateTick <= 36) {
             drawMagicCircle(level, hand.add(forward().scale(1.0)));
         }
@@ -1361,7 +1088,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
             Vec3 dir = rotateY(aim.normalize(), (shot - 2) * 10.0);
             DragonFireball fireball = new DragonFireball(level, this, dir.x * 0.1, dir.y * 0.1, dir.z * 0.1);
             fireball.setPos(origin.x, origin.y, origin.z);
-            level.addFreshEntity(fireball);
+            if(level.addFreshEntity(fireball))castShots.add(fireball);
             this.playSound(SoundEvents.ENDER_DRAGON_SHOOT, 1.5f, 1.1f);
         }
     }
@@ -1382,7 +1109,8 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     // ---------- 掷枪 ----------
 
     private void throwSpear(ServerLevel level, LivingEntity target) {
-        Vec3 origin = handPosition().add(0, 0.6, 0);
+        Vec3 look = forward();
+        Vec3 origin = position().add(-look.z*.29,1.58,look.x*.29).add(look.scale(.8));
         // 预判：朝目标 8 tick 后的位置投掷
         Vec3 aimAt = target.getEyePosition().add(target.getDeltaMovement().scale(8)).subtract(0, 0.4, 0);
         Vec3 velocity = aimAt.subtract(origin).normalize().scale(1.8);
@@ -1413,7 +1141,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     public Vec3 handPosition() {
         Vec3 look = forward();
         Vec3 right = new Vec3(-look.z, 0, look.x);
-        return this.position().add(right.scale(-0.35)).add(look.scale(0.3)).add(0, 1.25, 0);
+        return this.position().add(right.scale(.54)).add(look.scale(.28)).add(0, 1.65, 0);
     }
 
     // ==================== 末地水晶 ====================
@@ -1499,10 +1227,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     }
 
     @Nullable
-    private Player nearestPlayer(ServerLevel level) {
-        return level.getNearestPlayer(this.getX(), this.getY(), this.getZ(), CAMERA_RANGE, false);
-    }
-
     private static double groundY(ServerLevel level, double x, double z, double fallback) {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
         return y <= level.getMinBuildHeight() ? fallback : y;
@@ -1519,17 +1243,9 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
         return new Vec3(v.x * cos + v.z * sin, v.y, -v.x * sin + v.z * cos);
     }
 
-    private static double easeOut(double u) {
-        return 1 - (1 - u) * (1 - u);
-    }
-
-    private static double smoothstep(double u) {
-        return u * u * (3 - 2 * u);
-    }
-
     /**
      * 客户端位置插值：
-     * - 正常移动（包括出场盘旋，每 tick 约 1 格）用 2 步插值，连续平滑；
+     * - 正常移动用 2 步插值，连续平滑；
      * - 高速冲刺（DATA_TRAIL）用 1 步插值，每 tick 精确到位，渲染时在两 tick 之间平滑过渡并留下残影；
      * - 和上一个目标点相差 4 格以上视为瞬移，直接到位（不然会看到她分几段"滑"过去），原地留一个残影。
      */
@@ -1564,8 +1280,8 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // 出场期间、大招期间无敌（/kill 之类绕过无敌的伤害除外）
-        if ((!introDone || state == State.ULTIMATE) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        // 大招期间无敌（/kill 之类绕过无敌的伤害除外）
+        if ((state == State.ULTIMATE) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
         return super.hurt(source, amount);
@@ -1619,20 +1335,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     // ==================== 血条 / 生命周期 ====================
 
     @Override
-    public void startSeenByPlayer(ServerPlayer player) {
-        super.startSeenByPlayer(player);
-        this.bossEvent.addPlayer(player);
-    }
-
-    @Override
-    public void stopSeenByPlayer(ServerPlayer player) {
-        super.stopSeenByPlayer(player);
-        this.bossEvent.removePlayer(player);
-    }
-
-    @Override
     public void die(DamageSource damageSource) {
-        this.bossEvent.removeAllPlayers();
         if (!this.level().isClientSide && !this.dead) {
             speak("death", true);
         }
@@ -1649,9 +1352,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
             if (healingCrystal != null && healingCrystal.isAlive()) {
                 healingCrystal.setBeamTarget(null);
             }
-            if (rift != null && rift.isAlive()) {
-                rift.discard();
-            }
         }
         super.remove(reason);
     }
@@ -1660,8 +1360,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         this.spawnAtLocation(new ItemStack(ModItems.DRAGON_SOUL.get()));
-        this.spawnAtLocation(new ItemStack(Items.GOLDEN_APPLE, 10));
-        this.spawnAtLocation(new ItemStack(Items.DRAGON_EGG));
     }
 
     @Override
@@ -1682,13 +1380,6 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("IntroDone", introDone);
-        tag.putInt("IntroTick", introTick);
-        tag.putDouble("RiftX", riftPos.x);
-        tag.putDouble("RiftY", riftPos.y);
-        tag.putDouble("RiftZ", riftPos.z);
-        tag.putDouble("EmergeX", emergeDir.x);
-        tag.putDouble("EmergeZ", emergeDir.z);
         tag.putInt("UltimateCooldown", ultimateCooldown);
         tag.putBoolean("HalfSpoken", halfSpoken);
     }
@@ -1696,29 +1387,12 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        // 旧版本存档里的龙魂没有这些字段：直接进入战斗
-        introDone = !tag.contains("IntroDone") || tag.getBoolean("IntroDone");
-        introTick = tag.getInt("IntroTick");
-        riftPos = new Vec3(tag.getDouble("RiftX"), tag.getDouble("RiftY"), tag.getDouble("RiftZ"));
-        if (tag.contains("EmergeX")) {
-            emergeDir = new Vec3(tag.getDouble("EmergeX"), 0, tag.getDouble("EmergeZ"));
-        }
         if (tag.contains("UltimateCooldown")) {
             ultimateCooldown = tag.getInt("UltimateCooldown");
         }
         halfSpoken = tag.getBoolean("HalfSpoken");
         engageSpoken = true;
-        if (introDone) {
-            this.setHidden(false);
-            this.setMode(MODE_FIGHT);
-        } else {
-            this.bossEvent.setVisible(false);
-            // Rebuild the unsaved rift/path instead of resuming with a zero landing vector.
-            introTick = 0;
-            this.setPos(riftPos);
-            this.setHidden(true);
-            this.setMode(MODE_HIDDEN);
-        }
+        this.setMode(MODE_FIGHT);
         this.entityData.set(DATA_SPEAR_OUT, false);
     }
 
@@ -1728,13 +1402,20 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         // base：按模式循环播放 悬停 / 战斗姿态 / 飞行 / 抓人飞行（头发、裙甲、翅膀的自然摆动都在这里）
         controllers.add(new AnimationController<>(this, BASE_CONTROLLER, 6, state -> switch (mode()) {
-            case MODE_FLY -> state.setAndContinue(FLY);
             case MODE_CARRY -> state.setAndContinue(CARRY);
-            case MODE_FIGHT -> state.setAndContinue(STANCE);
+            case MODE_FIGHT -> state.setAndContinue(gliding?FLIGHT:STANCE);
             default -> state.setAndContinue(HOVER);
         }));
         // action：一次性动作（出招、后摇、出场、大招），覆盖 base 的同名骨骼
-        AnimationController<DragonSoulBoss> action = new AnimationController<>(this, ACTION_CONTROLLER, 3, state -> PlayState.STOP);
+        AnimationController<DragonSoulBoss> action = new AnimationController<>(this, ACTION_CONTROLLER, 1, state -> PlayState.STOP){
+            @Override public boolean tryTriggerAnimation(String name){
+                if(!super.tryTriggerAnimation(name))return false;
+                motionAction=name;
+                motionStart=DragonSoulBoss.this.tickCount;
+                motionRevision++;
+                return true;
+            }
+        };
         for (String name : ACTIONS) {
             action.triggerableAnim(name, RawAnimation.begin().thenPlay("boss_" + name));
         }

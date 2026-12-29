@@ -10,7 +10,7 @@ import java.util.Optional;
 
 public class ModNetwork {
 
-    private static final String PROTOCOL_VERSION = "20";
+    private static final String PROTOCOL_VERSION = "21";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(SourceOfMystery.MOD_ID, "main"),
             () -> PROTOCOL_VERSION,
@@ -84,6 +84,9 @@ public class ModNetwork {
         CHANNEL.registerMessage(id++,AlchemyTradePacket.class,AlchemyTradePacket::encode,AlchemyTradePacket::decode,AlchemyTradePacket::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++, ShieldSyncPacket.class, ShieldSyncPacket::encode, ShieldSyncPacket::decode,
                 ShieldSyncPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, BlackFlamePacket.class, BlackFlamePacket::encode, BlackFlamePacket::decode, BlackFlamePacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, BlackDragonPacket.class, BlackDragonPacket::encode, BlackDragonPacket::decode,
+                BlackDragonPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++,EasternRitePacket.class,EasternRitePacket::encode,EasternRitePacket::decode,EasternRitePacket::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }

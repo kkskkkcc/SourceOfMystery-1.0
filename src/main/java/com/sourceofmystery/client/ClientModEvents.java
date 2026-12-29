@@ -26,6 +26,8 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = SourceOfMystery.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientModEvents {
     @SubscribeEvent public static void divineMaterials(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event){
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) BlackDragonRig::reload);
+        event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) DragonSoulSkin::reload);
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) EnergyShieldLayer::reload);
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener)manager->{DivineThroneMaterial.invalidate();StaffArcaneMaterial.invalidate();});
     }
@@ -39,6 +41,7 @@ public class ClientModEvents {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         // 神威天道使用 GeckoLib 模型渲染
         event.registerEntityRenderer(ModEntities.DIVINE_HEAVENLY_DAO_BOSS.get(), DivineHeavenlyDaoBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLACK_DRAGON.get(), BlackDragonRenderer::new);
         event.registerEntityRenderer(ModEntities.DRAGON_SOUL_BOSS.get(), DragonSoulRenderer::new);
         event.registerEntityRenderer(ModEntities.GIANT_WITHER.get(), GiantWitherRenderer::new);
         event.registerEntityRenderer(ModEntities.DRAGON_SPEAR.get(), DragonSpearRenderer::new);

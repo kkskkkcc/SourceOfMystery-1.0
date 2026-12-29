@@ -1,0 +1,2 @@
+Charcoal Black Dark Dragon by Pigcraft (https://sketchfab.com/s8819296), CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ | https://sketchfab.com/3d-models/charcoal-black-dark-dragon-25c51b198dd54e538f62569d52f61d8e | Adapted mesh with expanded wings and standing rest pose, obsidian and violet PBR, black horns, violet eyes, lids, armature and skinning, sculpted scale plates, microrelief and fangs for True Ender Dragon.
+In-game adaptation: Legendary Black Dragon, two reduced meshes, runtime skeletal animation and combined material channels.

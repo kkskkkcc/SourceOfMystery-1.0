@@ -22,6 +22,11 @@ public class ModEntities {
                             .updateInterval(1)
                             .build(new ResourceLocation(SourceOfMystery.MOD_ID, "divine_heavenly_dao_boss").toString()));
 
+    public static final RegistryObject<EntityType<LegendaryBlackDragon>> BLACK_DRAGON =
+            ENTITIES.register("legendary_black_dragon", () -> EntityType.Builder.of(LegendaryBlackDragon::new, MobCategory.MONSTER)
+                    .sized(11, 21).fireImmune().clientTrackingRange(16).updateInterval(1)
+                    .build("sourceofmystery:legendary_black_dragon"));
+
     public static final RegistryObject<EntityType<DragonSoulBoss>> DRAGON_SOUL_BOSS =
             ENTITIES.register("dragon_soul_boss",
                     () -> EntityType.Builder.of(DragonSoulBoss::new, MobCategory.MONSTER)
@@ -165,6 +170,7 @@ public class ModEntities {
 
     public static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(DIVINE_HEAVENLY_DAO_BOSS.get(), DivineHeavenlyDaoBoss.createAttributes().build());
+        event.put(BLACK_DRAGON.get(), LegendaryBlackDragon.attributes().build());
         event.put(DRAGON_SOUL_BOSS.get(), DragonSoulBoss.createAttributes().build());
         event.put(GIANT_WITHER.get(), WitherBoss.createAttributes().build());
         event.put(WEEPING_DEATH_LORD.get(), WeepingDeathLord.createAttributes().build());

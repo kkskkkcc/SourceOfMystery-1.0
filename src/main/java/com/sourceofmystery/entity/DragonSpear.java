@@ -40,7 +40,7 @@ public class DragonSpear extends Projectile implements software.bernie.geckolib.
     private static final int MAX_LIFE_TICKS = 160;
     private static final double RETURN_SPEED = 1.6;
     private static final double CATCH_DISTANCE = 1.8;
-    private static final float DAMAGE = 60.0f;
+    private static final float DAMAGE = 24.0f;
 
     private static final EntityDataAccessor<Boolean> DATA_RETURNING =
             SynchedEntityData.defineId(DragonSpear.class, EntityDataSerializers.BOOLEAN);

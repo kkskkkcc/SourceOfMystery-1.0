@@ -13,6 +13,12 @@ import software.bernie.geckolib.model.DefaultedEntityGeoModel;
  * - animations/entity/dragon_soul.animation.json
  */
 public class DragonSoulModel extends DefaultedEntityGeoModel<DragonSoulBoss> {
+    private static final ResourceLocation MOTION=new ResourceLocation(SourceOfMystery.MOD_ID,"animations/entity/coralie.animation.json");
+    private static final ResourceLocation CLOCKS=new ResourceLocation(SourceOfMystery.MOD_ID,"animations/entity/coralie_clocks.animation.json");
+    @Override public ResourceLocation getAnimationResource(DragonSoulBoss actor){
+        if(DragonSoulSkin.active!=null && DragonSoulSkin.active.usesMotionPlayer())return CLOCKS;
+        return DragonSoulSkin.active!=null && DragonSoulSkin.active.motion?MOTION:super.getAnimationResource(actor);
+    }
     public DragonSoulModel() {
         super(new ResourceLocation(SourceOfMystery.MOD_ID, "dragon_soul"), false);
     }

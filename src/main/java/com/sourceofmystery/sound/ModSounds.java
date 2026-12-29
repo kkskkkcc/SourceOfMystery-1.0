@@ -17,6 +17,25 @@ public final class ModSounds {
 
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, SourceOfMystery.MOD_ID);
+    public static final RegistryObject<SoundEvent> BLACK_DESCENT = register("black_dragon.descent");
+    public static final RegistryObject<SoundEvent> BLACK_PULSE = register("black_dragon.pulse");
+    public static final RegistryObject<SoundEvent> BLACK_STING = register("black_dragon.sting");
+    public static final RegistryObject<SoundEvent> BLACK_QUAKE = register("black_dragon.quake");
+    public static final RegistryObject<SoundEvent> BLACK_RISE = register("black_dragon.rise");
+    public static final RegistryObject<SoundEvent> BLACK_INHALE = register("black_dragon.inhale");
+    public static final RegistryObject<SoundEvent> BLACK_HOVER = register("black_dragon.hover");
+    public static final RegistryObject<SoundEvent> BLACK_PLUNGE = register("black_dragon.plunge");
+    public static final RegistryObject<SoundEvent> BLACK_LANDING = register("black_dragon.landing");
+    public static final RegistryObject<SoundEvent> BLACK_DISPERSE = register("black_dragon.disperse");
+    public static final RegistryObject<SoundEvent> BLACK_ORBIT = register("black_dragon.orbit");
+    public static final RegistryObject<SoundEvent> BLACK_DIVE = register("black_dragon.dive");
+    public static final RegistryObject<SoundEvent> BLACK_IMPACT = register("black_dragon.impact");
+    public static final RegistryObject<SoundEvent> BLACK_INTRO_ROAR = register("black_dragon.intro_roar");
+    public static final RegistryObject<SoundEvent> BLACK_ATTACK_ROAR = register("black_dragon.attack_roar");
+    public static final RegistryObject<SoundEvent> BLACK_DRAW = register("black_dragon.draw");
+    public static final RegistryObject<SoundEvent> BLACK_BEAM = register("black_dragon.beam");
+    public static final RegistryObject<SoundEvent> BLACK_CLAW = register("black_dragon.claw");
+    public static final RegistryObject<SoundEvent> BLACK_GROWL = register("black_dragon.growl");
     public static final RegistryObject<SoundEvent> ARCHMAGE_CHARGE=register("archmage.charge");
     public static final RegistryObject<SoundEvent> ARCHMAGE_CHANT=register("archmage.chant");
     public static final RegistryObject<SoundEvent> ARCHMAGE_THUNDER=register("archmage.thunder");
@@ -152,7 +171,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WEEPING_LASER = register("weeping_death_lord.laser");
 
     /**
-     * 龙魂语音（日语女声，HTS Voice "Mei"，CC BY 3.0，见 assets/sourceofmystery/sounds/voice/CREDITS.txt）。
+     * 龙魂日语语音，音源见 assets/sourceofmystery/sounds/voice/dragon_soul/voice.txt。
      * 每条语音都有同名的口型 + 表情动画 boss_voice_&lt;id&gt;，由 DragonSoulBoss.speak 一起触发。
      */
     public static final String[] DRAGON_SOUL_VOICE_IDS = {

@@ -6,7 +6,7 @@ import com.sourceofmystery.energy.MysteryEnergy;
 import com.sourceofmystery.network.ModNetwork;
 import com.sourceofmystery.network.SatelliteSyncPacket;
 import com.sourceofmystery.entity.DivineHeavenlyDaoBoss;
-import com.sourceofmystery.entity.DragonSoulBoss;
+import com.sourceofmystery.entity.LegendaryBlackDragon;
 import com.sourceofmystery.entity.GiantWither;
 import com.sourceofmystery.entity.WeepingDeathLord;
 import net.minecraft.core.particles.ParticleOptions;
@@ -387,7 +387,7 @@ public final class SatelliteAttackHandler {
         target.invulnerableTime = 0;
         // 间接魔法伤害会绕过护甲。卫星对玩家和本模组 Boss 改用普通玩家攻击伤害，
         // 让护甲、护甲韧性和保护附魔正常生效；其他实体保持原有的穿甲机制和伤害数值。
-        var source = target instanceof Player || target instanceof DragonSoulBoss
+        var source = target instanceof Player || target instanceof LegendaryBlackDragon
                 || target instanceof DivineHeavenlyDaoBoss || target instanceof WeepingDeathLord
                 || target instanceof GiantWither
                 ? level.damageSources().playerAttack(player)

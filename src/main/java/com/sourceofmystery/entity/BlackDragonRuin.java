@@ -1,0 +1,92 @@
+package com.sourceofmystery.entity;
+
+import com.sourceofmystery.cinematic.BlackDragonSweep;
+import com.sourceofmystery.entity.LegendaryBlackDragon.Move;
+import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.ForgeEventFactory;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+
+/** Per-dragon ground scars. Prioritize the stroke, then break up the surrounding
+ * surface over several ticks. A repeated flame cannot drill the same column forever. */
+final class BlackDragonRuin {
+    static final int LIMIT=96;
+    private static final int MAX_PENDING=3072;
+    private record Offset(int x,int z,int distance2){}
+    private record Column(long key,int y,int depth,int above,int below){}
+    private static final Offset[] DISK;
+    static {
+        var offsets=new ArrayList<Offset>();
+        int r=BlackDragonSweep.RADIUS;
+        for(int x=-r;x<=r;x++)for(int z=-r;z<=r;z++)
+            if(x*x+z*z<=r*r)offsets.add(new Offset(x,z,x*x+z*z));
+        offsets.sort(Comparator.comparingInt(Offset::distance2));
+        DISK=offsets.toArray(Offset[]::new);
+    }
+    private final ArrayDeque<Column> core=new ArrayDeque<>(),rim=new ArrayDeque<>();
+    private final Long2ByteOpenHashMap scheduled=new Long2ByteOpenHashMap();
+    private final BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
+    void clear(){core.clear();rim.clear();scheduled.clear();}
+    boolean pending(){return !core.isEmpty() || !rim.isEmpty();}
+    void mark(Vec3 point,Move move){
+        int cx=Mth.floor(point.x),cz=Mth.floor(point.z),cy=Mth.floor(point.y);
+        boolean rush=move==Move.RUSH,tail=move==Move.TAIL;
+        boolean fire=move==Move.BREATH||move==Move.CROSS||move==Move.VOLLEY||move==Move.HOVER_FIRE;
+        int inner=tail?3:rush?4:fire?5:6;
+        for(Offset o:DISK){
+            int x=cx+o.x,z=cz+o.z;
+            boolean direct=o.distance2<=inner*inner;
+            // Stable fractures between overlapping stamps, with a few long radial cracks.
+            int hash=Mth.murmurHash3Mixer(x*73428767 ^ z*912931);
+            if(!direct && (hash&31)>=(tail?3:o.distance2<=100?16:6)
+                    && !((o.x==0 || o.z==0) && (o.distance2==256 || (hash&3)==0)))continue;
+            int depth=direct?(rush?2:tail?2:fire?4:3):1;
+            long key=BlockPos.asLong(x,0,z);
+            if(scheduled.get(key)>=depth)continue;
+            if(core.size()+rim.size()>=MAX_PENDING){
+                if(!direct||rim.isEmpty())continue;
+                rim.removeLast();
+            }
+            scheduled.put(key,(byte)depth);
+            var column=new Column(key,cy,depth,rush?6:2,tail?8:fire?4:5);
+            (direct?core:rim).addLast(column);
+        }
+    }
+    int drain(ServerLevel level,LegendaryBlackDragon dragon){
+        if(!pending())return 0;
+        if(!ForgeEventFactory.getMobGriefingEvent(level,dragon)){clear();return 0;}
+        int broken=0,examined=0,smoke=0;
+        while(pending() && examined++<180){
+            var queue=core.isEmpty()?rim:core;
+            Column c=queue.getFirst();
+            if(broken+c.depth>LIMIT)break;
+            queue.removeFirst();
+            if(scheduled.get(c.key)!=c.depth)continue;
+            int x=BlockPos.getX(c.key),z=BlockPos.getZ(c.key);
+            cursor.set(x,c.y,z);
+            if(!level.hasChunkAt(cursor))continue;
+            int left=c.depth;
+            for(int y=Math.min(level.getMaxBuildHeight()-1,c.y+c.above);
+                    y>=Math.max(level.getMinBuildHeight(),c.y-c.below) && left>0;y--){
+                cursor.setY(y);
+                var state=level.getBlockState(cursor);
+                if(state.isAir()||state.getBlock() instanceof LiquidBlock){
+                    if(left!=c.depth)break;
+                    continue;
+                }
+                // A protected/vetoed surface also protects the layer beneath it.
+                boolean puff=smoke<3 && left==c.depth && (broken==0 || broken>=smoke*28);
+                if(!BlackDragonFire.destroy(level,dragon,cursor.immutable(),puff,true))break;
+                if(puff)smoke++;
+                broken++;left--;
+            }
+        }
+        return broken;
+    }
+}

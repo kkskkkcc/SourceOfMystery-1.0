@@ -1,0 +1,9 @@
+{
+  "vertex": "sourceofmystery:dragon_gaze",
+  "fragment": "sourceofmystery:dragon_gaze",
+  "attributes": ["Position"],
+  "samplers": [{"name":"Sampler0"}],
+  "uniforms": [
+    {"name":"Lens", "type":"float", "count":3, "values":[0,1,1]}
+  ]
+}
