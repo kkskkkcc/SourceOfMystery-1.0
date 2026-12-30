@@ -5,7 +5,9 @@ import com.sourceofmystery.item.ModItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
@@ -32,7 +34,6 @@ public class ModCreativeTabs {
                         output.accept(ModItems.MYSTERY_SOURCE_ORE.get());
                         output.accept(ModItems.MYSTERY_ALTAR.get());
                         output.accept(ModItems.GUARDIAN_ALTAR.get());
-                        output.accept(ModItems.OUTSIDER_SPAWN_EGG.get());
                         output.accept(ModItems.DARK_DIMENSIONAL_OFFERING.get());
                         output.accept(ModItems.MYSTERY_ENCHANTER.get());
                         output.accept(ModItems.ALCHEMIST_TABLE.get());
@@ -51,6 +52,14 @@ public class ModCreativeTabs {
                         output.accept(ModItems.DARK_SOURCE_CHESTPLATE.get());
                         output.accept(ModItems.ORIGIN_DRAGON_CHESTPLATE.get());
                         output.accept(ModItems.DIVINE_BLESSING_CHESTPLATE.get());
+
+                        ModItems.SPAWN_EGGS.forEach(egg -> output.accept(egg.get()));
                     })
                     .build());
+
+    public static void addSpawnEggs(BuildCreativeModeTabContentsEvent event) {
+        if (CreativeModeTabs.SPAWN_EGGS.equals(event.getTabKey())) {
+            ModItems.SPAWN_EGGS.forEach(egg -> event.accept(egg.get()));
+        }
+    }
 }

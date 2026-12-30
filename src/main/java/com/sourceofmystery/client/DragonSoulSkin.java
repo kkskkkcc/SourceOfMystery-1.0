@@ -47,7 +47,7 @@ final class DragonSoulSkin {
     private DragonSoulSkin(DataInputStream in,ResourceManager rm)throws IOException {
         if(in.readInt()!=0x534f5533)throw new IOException("Bad SOU3 header");
         int n=in.readUnsignedShort(),count=in.readUnsignedShort();
-        if(n<1||n>64||count!=MATERIALS.size())throw new IOException("Bad soul palette");
+        if(n<1||n>75||count!=MATERIALS.size())throw new IOException("Bad soul palette");
         for(int i=0;i<n;i++)bones.put(in.readUTF(),new Matrix4f());
         if(bones.size()!=n)throw new IOException("Duplicate bone");
         motion=bones.containsKey("Digit106") && rm.getResource(new ResourceLocation(SourceOfMystery.MOD_ID,"animations/entity/coralie.animation.json")).isPresent();
@@ -145,6 +145,14 @@ final class DragonSoulSkin {
         }
         if(library!=null){
             var player=players.computeIfAbsent(entity,ignored->library.new Player());
+            float yaw=net.minecraft.util.Mth.rotLerp(partial,entity.yBodyRotO,entity.yBodyRot);
+            float sin=net.minecraft.util.Mth.sin(yaw*net.minecraft.util.Mth.DEG_TO_RAD);
+            float cos=net.minecraft.util.Mth.cos(yaw*net.minecraft.util.Mth.DEG_TO_RAD);
+            float dx=(float)(entity.getX()-entity.xo)*16, dz=(float)(entity.getZ()-entity.zo)*16;
+            float dy=(float)(entity.getY()-entity.yo)*16;
+            // A teleport must not deliver an impulse proportional to its distance.
+            if(dx*dx+dy*dy+dz*dz>24*24)dx=dy=dz=0;
+            player.inertia.travel(-yaw,-cos*dx-sin*dz,dy,cos*dz-sin*dx);
             player.update(time,entity.soulBase(),entity.soulAction(),entity.soulActionRevision(),entity.soulActionStart());
             player.apply(rig);
             root.translate(-player.pose[0]/16,player.pose[1]/16,player.pose[2]/16);

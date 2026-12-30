@@ -118,7 +118,9 @@ public class DragonSpear extends Projectile implements software.bernie.geckolib.
             this.setPos(this.position().add(velocity));
         }
         this.setDeltaMovement(velocity);
-        this.faceVelocity(velocity, false);
+        // On recall the butt leads back to the open hand. Keep the blade
+        // pointed away from the owner without changing the flight path.
+        this.faceVelocity(returning ? velocity.scale(-1.0) : velocity, false);
 
         ServerLevel level = (ServerLevel) this.level();
         level.sendParticles(ParticleTypes.DRAGON_BREATH, this.getX(), this.getY(), this.getZ(), 2, 0.1, 0.1, 0.1, 0.01);

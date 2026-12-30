@@ -36,6 +36,7 @@ public class SourceOfMystery {
         com.sourceofmystery.offering.OfferingMenus.MENUS.register(modEventBus);
         com.sourceofmystery.enchanter.EnchanterMenus.MENUS.register(modEventBus);
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
+        modEventBus.addListener(ModCreativeTabs::addSpawnEggs);
         ModEntities.ENTITIES.register(modEventBus);
         ModRecipes.TYPES.register(modEventBus);
         ModRecipes.SERIALIZERS.register(modEventBus);

@@ -5,6 +5,8 @@ import com.sourceofmystery.block.ModBlocks;
 import com.sourceofmystery.entity.ModEntities;
 import com.sourceofmystery.guardian.GuardianAltarItem;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.BlockItem;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraft.world.item.Item;
@@ -14,6 +16,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.MissingMappingsEvent;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.List;
 import java.util.UUID;
 
 public class ModItems {
@@ -43,9 +46,20 @@ public class ModItems {
     public static final RegistryObject<Item> GUARDIAN_ALTAR = ITEMS.register("guardian_altar",
             () -> new GuardianAltarItem(ModBlocks.GUARDIAN_ALTAR.get()));
 
-    // 域外人测试实体刷怪蛋（仅手动获取，不配置自然生成）。
-    public static final RegistryObject<Item> OUTSIDER_SPAWN_EGG = ITEMS.register("outsider_spawn_egg",
-            () -> new ForgeSpawnEggItem(ModEntities.OUTSIDER, 0xD9C7B2, 0x3B304A, new Item.Properties()));
+    public static final RegistryObject<Item> OUTSIDER_SPAWN_EGG = spawnEgg(ModEntities.OUTSIDER, 0xD9C7B2, 0x3B304A);
+    public static final List<RegistryObject<Item>> SPAWN_EGGS = List.of(
+            OUTSIDER_SPAWN_EGG,
+            spawnEgg(ModEntities.DRAGON_SOUL_BOSS, 0xD5C6EC, 0x6432A4),
+            spawnEgg(ModEntities.BLACK_DRAGON, 0x201C29, 0xAF54FA),
+            spawnEgg(ModEntities.GIANT_WITHER, 0x282A30, 0xB8BFCA),
+            spawnEgg(ModEntities.WEEPING_DEATH_LORD, 0x3A2733, 0xDB3544),
+            spawnEgg(ModEntities.DIVINE_HEAVENLY_DAO_BOSS, 0xFFF5D9, 0xD59C2B),
+            spawnEgg(ModEntities.GUARDIAN_SPIRIT, 0xC0EBFF, 0x417BC0));
+
+    private static <T extends Mob> RegistryObject<Item> spawnEgg(RegistryObject<EntityType<T>> type, int base, int spots) {
+        return ITEMS.register(type.getId().getPath() + "_spawn_egg",
+                () -> new ForgeSpawnEggItem(type, base, spots, new Item.Properties()));
+    }
 
     // 唤魔者稀有掉落；用于在未激活的标准黑曜石门上开启域外魔导师出场仪式。
     public static final RegistryObject<Item> DARK_DIMENSIONAL_OFFERING = ITEMS.register("dark_dimensional_offering",

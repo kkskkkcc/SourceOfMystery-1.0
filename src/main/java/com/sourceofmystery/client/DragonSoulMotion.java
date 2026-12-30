@@ -18,7 +18,7 @@ final class DragonSoulMotion {
     DragonSoulMotion(DataInputStream in) throws IOException {
         if(in.readInt()!=0x534D3031)throw new IOException("Unknown soul animation table");
         int n=in.readUnsignedShort(),count=in.readUnsignedShort();
-        if(n<1 || n>64 || count!=25)throw new IOException("Invalid soul animation table");
+        if(n<1 || n>64 || (count!=25 && count!=26))throw new IOException("Invalid soul animation table");
         bones=new String[n];
         width=n*3;
         durationScale=new float[n];
@@ -60,7 +60,12 @@ final class DragonSoulMotion {
                 for(int j=0;j<width;j++){
                     float a=left==null?0:frames[i][j]-left[j];
                     float b=right==null?0:right[j]-frames[i][j];
-                    m[i][j]=a*b>0?2*a*b/(a+b):0;
+                    // The endpoint belongs to the next transition. Braking every
+                    // bone to zero here gives even a continuous combo a visible hitch.
+                    if(right==null && i>=2){
+                        float prev=frames[i-1][j]-frames[i-2][j];
+                        m[i][j]=a*prev>0?Math.copySign(Math.min(Math.abs(a),Math.abs(prev)),a):0;
+                    }else m[i][j]=a*b>0?2*a*b/(a+b):0;
                 }
             }
             slopes.put(name,m);
@@ -68,6 +73,7 @@ final class DragonSoulMotion {
     }
 
     final class Player {
+        final SoulInertia inertia=new SoulInertia();
         private final float[] from=new float[width],speed=new float[width];
         final float[] pose=new float[width];
         private final float[] earlier=new float[width];
@@ -75,6 +81,7 @@ final class DragonSoulMotion {
         private String key;
         private int serial;
         private boolean looping;
+        private float[] entry;
 
         private void sample(float time,float[] out){
             float t=Math.max(0,time-start);
@@ -99,7 +106,11 @@ final class DragonSoulMotion {
                 // acceleration to zero at the join. Never retime a contact frame.
                 float x=age/span,back=1-x;
                 float fade=back*back*back;
-                out[j]=target+fade*((1+x*(3+6*x))*(from[j]-target)+age*(1+3*x)*speed[j]);
+                // For attacks, decay only the mismatch at entry. Fading against
+                // a moving target first damps the wind-up, then whips the arm
+                // forward to catch up. Loop changes preserve their authored draw.
+                float offset=from[j]-(entry!=null?entry[j]:target);
+                out[j]=target+fade*((1+x*(3+6*x))*offset+age*(1+3*x)*speed[j]);
             }
         }
 
@@ -108,7 +119,8 @@ final class DragonSoulMotion {
             float[][] act=clips.get(action);
             int length=ultimate?126:act==null?0:act.length-1;
             boolean active=length>0 && now-triggeredAt<length;
-            String next=active?action:base;
+            // Older local resource packs do not have the open-hand loop.
+            String next=active?action:clips.containsKey(base)?base:"stance";
             boolean reset=key==null||now<previous-.01f||now-previous>15;
             if(reset||!next.equals(key)||active&&serial!=revision){
                 float change=now;
@@ -119,12 +131,14 @@ final class DragonSoulMotion {
                     sample(change-.0625f,earlier);
                     for(int i=0;i<width;i++){
                         from[i]=i==facing?pose[i]-360*Math.round(pose[i]/360):pose[i];
-                        float limit=i<3?.42f:i==facing?18:7;
+                        float limit=i<3?.68f:i==facing?24:10;
                         speed[i]=Math.max(-limit,Math.min(limit,16*(pose[i]-earlier[i])));
                     }
                 }
-                duration=reset?0:!active?(looping?7:9):
-                        next.endsWith("_fast")?1.85f:next.equals("thrust")?2.8f:
+                boolean changeGuard=looping && !active && (("hover".equals(key) && "stance".equals(next))
+                        || ("stance".equals(key) && "hover".equals(next)));
+                duration=reset?0:changeGuard?16:!active?(looping?7:9):
+                        next.equals("slash_fast")?4.6f:next.endsWith("_fast")?2.85f:next.equals("thrust")?3.8f:
                         next.equals("teleport_arrive")||next.equals("spear_catch")?2.5f:
                         next.equals("pant")?6:next.equals("taunt")?4.5f:3.6f;
                 blendStart=change;
@@ -132,6 +146,9 @@ final class DragonSoulMotion {
                 looping=!active;
                 serial=revision;
                 key=next;
+                boolean attackEntry=active && !reset && !"hover".equals(base) && change==triggeredAt
+                        && !next.startsWith("teleport_") && !next.equals("spear_catch");
+                entry=attackEntry?clips.get(ultimate?"ult_start":key)[0]:null;
             }
             previous=now;
             sample(now,pose);
@@ -141,6 +158,7 @@ final class DragonSoulMotion {
             float d=(float)Math.PI/180;
             for(int i=1,j=3;i<bones.length;i++,j+=3)
                 rig.channel(bones[i],pose[j]*d,pose[j+1]*d,pose[j+2]*d);
+            rig.follow(inertia,previous,-pose[0],pose[1],-pose[2]);
         }
     }
 }

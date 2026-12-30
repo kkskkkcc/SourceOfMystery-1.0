@@ -67,7 +67,18 @@ final class DragonSoulPose {
     private static final String[] DIGITS=new String[30];
     static {for(int i=0;i<30;i++)DIGITS[i]="Digit"+(77+i);}
     private static final float[] CURL={58,76,43};
-    private void fingers(boolean right,Matrix4f palm,float curl){
+    private final org.joml.Quaternionf sealRotation=new org.joml.Quaternionf();
+    // Local rotations from a two-link solve in chest space (model units).
+    // The left wrist stays in front of the sternum, with the palm turned inward.
+    // The right elbow leads the grip back instead of twisting the wrist to reach it.
+    // Wrist targets L (-1.35,28.1,-5.4), R (6.95,22.65,4.60).
+    // The bind lengths remain fixed while each parent-relative joint blends.
+    private static final org.joml.Quaternionf SIGN_ARM=new org.joml.Quaternionf(0.1872259f,-0.2261638f,0.2369478f,0.9260951f).normalize();
+    private static final org.joml.Quaternionf SIGN_ELBOW=new org.joml.Quaternionf(0.2218324f,-0.7312141f,-0.0131881f,0.6449359f).normalize();
+    private static final org.joml.Quaternionf SIGN_WRIST=new org.joml.Quaternionf(0.1254798f,-0.1462121f,-0.3503063f,0.9166037f).normalize();
+    private static final org.joml.Quaternionf CARRY_ARM=new org.joml.Quaternionf(-0.0809368f,-0.1295723f,-0.2498793f,0.9561488f);
+    private static final org.joml.Quaternionf CARRY_ELBOW=new org.joml.Quaternionf(-0.0735693f,-0.0680797f,0.0834898f,0.9914546f);
+    private void fingers(boolean right,Matrix4f palm,float curl,float sign){
         int start=right?15:0;
         float s=right?1:-1;
         for(int i=0;i<15;i+=3){
@@ -77,9 +88,12 @@ final class DragonSoulPose {
                 float[] p=KNUCKLES[k];
                 // The left forearm auxiliary channel articulates the index for a beckon.
                 float flex=!right && i==3 ? clamp(curl+angle("LeftForeArm").y/90,0,1) : curl;
+                // Index and middle extended together. Curl the last two fingers
+                // and oppose the thumb across them instead of closing a fist.
+                flex+=((i<9?0:.93f)-flex)*sign;
                 float bend=flex*CURL[j]*(.91f+i*.008f);
-                parent=bind(DIGITS[k],parent,p[0],p[1],p[2],i==0?-curl*14:0,
-                        i==0?-s*curl*19:0,-s*(i==0?curl*12:bend));
+                parent=bind(DIGITS[k],parent,p[0],p[1],p[2],i==0?-curl*14*(1-sign)-sign*(j==0?48:18):0,
+                        i==0?-s*curl*19*(1-sign)-s*sign*30:0,-s*(i==0?curl*12*(1-sign)+sign*(j==0?32:45):bend));
             }
         }
     }
@@ -87,6 +101,9 @@ final class DragonSoulPose {
     private static float drawArc(float u){
         return 16*u*u*(1-u)*(1-u);
     }
+    // The back carry blends into the ordinary forward polearm rig.
+    // Keep the midpoint grip through either direction of the idle transition.
+    private float seal,forwardGuard;
     private void limb(boolean right,Matrix4f chest,Matrix4f hips){
         int s=right?1:-1;
         String arm=right?"RightArm":"LeftArm",fore=right?"RightForeArm":"LeftForeArm";
@@ -95,9 +112,10 @@ final class DragonSoulPose {
         float lift=clamp(a.x,-39,109);
         // Lift in the scapular plane. Above shoulder level, roll alone would drive the hand into the face.
         float up=smooth((lift-38)/67);
-        // Forearm Z encodes the back-carry blend. Keep the elbow clear of the
-        // mantle during the last part of the draw as the palm rolls forward.
-        float carry=right?clamp(-angle(fore).z/80,0,1):0;
+        // The left arm holds a two-finger sign while the right carries the lance.
+        // The two weights release independently when a combat action starts.
+        float sign=right?0:smooth(seal);
+        float carry=right?seal:0;
         float clearance=33*drawArc(carry)+16*smooth(carry*11)*smooth((24-80*carry)/15);
         float spread=clamp(a.z*s+clearance,14,60);
         float yaw=-s*clamp(10+up*16+a.y*s,-26,40);
@@ -106,44 +124,99 @@ final class DragonSoulPose {
         // local plane before mapping the original surface to the posed chain.
         float rest=-s*48.5f;
         var shoulder=joints.computeIfAbsent(arm,k->new Matrix4f()).set(chest)
-                .translate(s*(2.72f-.11f*up),31.0f-.37f*up,.64f+.06f*up)
+                .translate(s*(2.72f-.11f*up),31.0f+.21f*up,.64f+.06f*up)
                 .rotateZYX(roll*D,yaw*D,lift*D).rotateZ(rest*D)
                 .translate(-s*2.411f,-30.978f,-.712f);
+        // Save the distal humeral frame before reducing twist near the shoulder.
+        var twistBone=joints.computeIfAbsent(right?"RightTwist":"LeftTwist",k->new Matrix4f()).set(shoulder);
         float bend=clamp(angle(fore).x,3,100);
         var forearm=joints.computeIfAbsent(fore,k->new Matrix4f()).set(shoulder)
                 .translate(s*6.732f,27.710f,1.007f)
                 .rotateZ(-rest*D).rotateX(bend*D).rotateZ(rest*D)
                 .translate(-s*6.732f,-27.710f,-1.007f);
-        // Supination belongs on the elbow-wrist axis, not in the wrist joint.
-        if(right){
-            float twist=-104*smooth((carry-.17f)/.58f)+21*smooth((carry-.75f)*4);
-            if(twist!=0)forearm.translate(6.732f,27.710f,1.007f)
-                    .rotate(twist*D,direction.set(3.81f,-2.896f,-.156f).normalize())
-                    .translate(-6.732f,-27.710f,-1.007f);
-        }
         // Keep the elbow and palm in the action plane, but remove most axial
         // roll at the socket. The distal transition returns it along the humerus.
         humerus.set(s*4.321f,-3.268f,.295f).normalize();
         full.rotationZYX(roll*D,yaw*D,lift*D).rotateZ(rest*D);
         full.transform(humerus,direction);
         swing.rotationTo(humerus,direction).slerp(full,.16f);
-        shoulder.set(chest).translate(s*(2.72f-.11f*up),31.0f-.37f*up,.64f+.06f*up)
+        float weight=smooth(seal);
+        if(weight>0)swing.slerp(right?CARRY_ARM:SIGN_ARM,weight);
+        shoulder.set(chest).translate(s*(2.72f-.11f*up),31.0f+.21f*up,.64f+.06f*up)
                 .rotate(swing).translate(-s*2.411f,-30.978f,-.712f);
         String palm=right?"RightHand":"LeftHand";
         var wrist=angle(palm);
-        var hand=bind(palm,forearm,s*10.542f,24.814f,.851f,clamp(wrist.x,-16,16),0,clamp(wrist.z,-16,16));
+        float wristWeight=right?1-forwardGuard:1;
+        float flexion=clamp(wrist.x,-16,16)*wristWeight;
+        float deviation=clamp(wrist.z,-16,16)*wristWeight;
+        var hand=bind(palm,forearm,s*10.542f,24.814f,.851f,flexion,0,deviation);
+        if(weight>0){
+            // Express the normal elbow relative to the untwisted upper arm.
+            swing.rotationTo(humerus,direction).slerp(full,.16f).conjugate().mul(full)
+                    .rotateZ(-rest*D).rotateX(bend*D).rotateZ(rest*D).slerp(right?CARRY_ELBOW:SIGN_ELBOW,weight);
+            forearm.set(shoulder).translate(s*6.732f,27.710f,1.007f).rotate(swing)
+                    .translate(-s*6.732f,-27.710f,-1.007f);
+            sealRotation.rotationZYX(deviation*D,0,flexion*D).slerp(SIGN_WRIST,sign);
+            hand.set(forearm).translate(s*10.542f,24.814f,.851f).rotate(sealRotation)
+                    .translate(-s*10.542f,-24.814f,-.851f);
+        }
+        support(right?"RightDeltoid":"LeftDeltoid",chest,shoulder,s*2.411f,30.978f,.712f,.67f,0);
+        support(right?"RightTwist":"LeftTwist",twistBone,shoulder,s*6.732f,27.710f,1.007f,.35f+.65f*weight,0);
+        support(right?"RightElbow":"LeftElbow",twistBone,forearm,s*6.732f,27.710f,1.007f,.5f,.12f*smooth(bend/93));
         float closure=clamp(wrist.y/90,0,1);
         if(right)alignSpear(hand,closure,carry);
-        fingers(right,hand,closure);
+        fingers(right,hand,closure,sign);
         var h=angle(upper);
         var thigh=bind(upper,hips,s*1.68f,21.85f,-.24f,clamp(h.x,-17,96),clamp(h.y,-12,12),s*clamp(h.z*s,-8,17));
         var shin=bind(lower,thigh,s*1.63f,12.44f,-.12f,clamp(angle(lower).x,-108,-1),0,0);
+        support(right?"RightKnee":"LeftKnee",thigh,shin,s*1.63f,12.44f,-.12f,.5f,-.16f*smooth(-angle(lower).x/96));
         String ankle=right?"RightFoot":"LeftFoot";
         bind(ankle,shin,s*1.51f,2.72f,.68f,clamp(angle(ankle).x,-28,16),0,clamp(angle(ankle).z,-8,8));
     }
+    private final org.joml.Quaternionf qa=new org.joml.Quaternionf(),qb=new org.joml.Quaternionf();
+    private final Vector3f socket=new Vector3f();
+    // Slerp about the actual joint centre. Linear matrix blending would
+    // shrink the bent elbow and pull the knee guard into the shin.
+    private void support(String name,Matrix4f proximal,Matrix4f distal,float x,float y,float z,float amount,float bulge){
+        proximal.getNormalizedRotation(qa);
+        distal.getNormalizedRotation(qb);
+        distal.transformPosition(x,y,z,socket);
+        qa.slerp(qb,amount);
+        joints.computeIfAbsent(name,k->new Matrix4f()).translation(socket)
+                .rotate(qa).translate(-x,-y,bulge-z);
+    }
+
+    float[] motion=new float[SoulInertia.SIZE];
+    void follow(SoulInertia inertia,float time,float x,float y,float forward){
+        var a=angle("AllBody");var u=angle("UpBody");var v=angle("UpperBody");
+        float pelvis=angle("Facing").y+a.y;
+        inertia.update(time,pelvis,pelvis+u.y+v.y,a.x+u.x+v.x,a.z+u.z+v.z,x,y,forward);
+        motion=inertia.angles;
+    }
+    private static final String[][] PANELS={
+            {"RightMantle0","RightMantle1","RightMantle2","RightMantle3"},
+            {"LeftMantle0","LeftMantle1","LeftMantle2","LeftMantle3"}};
+    private static final float[][] ANCHORS={{5,25,7},{8.7f,19.6f,8.4f},{14.5f,13.8f,9.6f},{21.5f,8.7f,13.7f}};
+    private void mantle(Matrix4f collar,float tucked){
+        for(int side=0;side<2;side++){
+            int sign=side==0?1:-1;
+            Matrix4f panel=collar;
+            for(int i=0;i<4;i++){
+                int j=side*12+i*3;
+                float[] p=ANCHORS[i];
+                float free=(1-.83f*tucked)*(.66f+i*.15f);
+                panel=bind(PANELS[side][i],panel,sign*p[0],p[1],p[2],
+                        motion[j]*free,motion[j+1]*free,motion[j+2]*free);
+            }
+        }
+    }
+
     private static float wave(float phase,float amplitude){return amplitude*(float)Math.sin(phase);}
     void solve(float time){solve(time,0,0,0);}
     void solve(float time,float gaze,float nod,float tiltHead){
+        float carried=clamp(-angle("RightForeArm").z/80,0,1);
+        seal=clamp(angle("LeftForeArm").z,0,carried);
+        forwardGuard=smooth((carried-seal)*8);
         var a=angle("AllBody");var u=angle("UpBody");var v=angle("UpperBody");var h=angle("Head");
         float tilt=clamp(a.x,-19,31);
         identity.rotationY(angle("Facing").y*D);
@@ -151,10 +224,12 @@ final class DragonSoulPose {
         float twist=clamp(u.y+v.y,-51,51);
         var spine=bind("Waist",hips,0,23.7f,-.24f,clamp(u.x,-6,6),twist*.43f,clamp(u.z,-5,5));
         var chest=bind("UpperBody",spine,0,26.35f,-.32f,clamp(v.x,-8,8),twist*.57f,clamp(v.z,-7,7));
-        var head=bind("Head",chest,0,33.58f,.39f,clamp(h.x+nod,-20,28),clamp(h.y+gaze,-35,35),clamp(h.z+tiltHead,-10,10));
-        // Hair and mantle follow the spine, decoupled from large head turns.
-        bind("LongHair",chest,0,35,2,-5+clamp(angle("LongHair").x*.22f,-6,5),h.y*.16f,h.z*.12f);
-        bind("Cape",chest,0,30,1.3f,-7f+2*(float)Math.sin(time*.11f),-twist*.84f,0);
+        bind("Head",chest,0,33.58f,.39f,clamp(h.x+nod,-20,28),clamp(h.y+gaze,-35,35),clamp(h.z+tiltHead,-10,10));
+        // Settle the hair and mantle against the spine before closing the grip.
+        float tucked=smooth(seal*(2.5f+6*forwardGuard));
+        bind("LongHair",chest,0,35,2,-5+7*tucked+clamp(angle("LongHair").x*.22f,-6,5),h.y*.16f,h.z*.12f);
+        var collar=bind("Cape",chest,0,30,1.3f,-7f+(2-1.65f*tucked)*(float)Math.sin(time*.11f)+8.5f*tucked,-twist*.84f,-16*tucked);
+        mantle(collar,tucked);
         for(int s=-1;s<=1;s+=2){
             String name=s>0?"fly":"fly2";var wing=angle(name);
             float stroke=clamp(wing.z*s,-11,23);
@@ -165,14 +240,20 @@ final class DragonSoulPose {
         // with the heavy root leading and the tip trailing in two planes.
         float phase=time*.061f;
         float lift=time*.092f;
+        float free=1-.85f*tucked;
+        int j=SoulInertia.TAIL;
         var tail=bind("DragonTailDetail",hips,0,23.25f,1.38f,
-                -tilt*.1f-8+wave(lift,1.1f),clamp(angle("DragonTailDetail").y+wave(phase,2.6f),-10,10),0);
+                -tilt*.1f-8+wave(lift,1.1f)+5*smooth(9*seal)*forwardGuard+motion[j]*free,
+                clamp(angle("DragonTailDetail").y+wave(phase,2.6f)+motion[j+1]*free,-14,14),0);
+        tail=bind("TailFlex1",tail,-.23f,19.2f,7.4f,motion[j+2]*free,motion[j+3]*free,0);
         tail=bind("DragonTailMid",tail,-.4f,15.4f,13.4f,
-                wave(lift-.96f,2.1f),clamp(angle("DragonTailMid").y*.63f+wave(phase-.91f,5),-15,15),0);
+                wave(lift-.96f,2.1f)+motion[j+4]*free,clamp(angle("DragonTailMid").y*.63f+wave(phase-.91f,5)+motion[j+5]*free,-18,18),0);
+        tail=bind("TailFlex2",tail,-3.84f,10.65f,17.05f,motion[j+6]*free,motion[j+7]*free,0);
         tail=bind("DragonTailTip",tail,-7.28f,5.9f,20.7f,
-                -3+wave(lift-1.9f,3.6f),clamp(angle("DragonTailTip").y*.52f+wave(phase-1.84f,8),-18,18),0);
+                -3+wave(lift-1.9f,3.6f)+motion[j+8]*free,clamp(angle("DragonTailTip").y*.52f+wave(phase-1.84f,8)+motion[j+9]*free,-22,22),0);
+        tail=bind("TailFlex3",tail,-5.45f,4.15f,26.55f,motion[j+10]*free,motion[j+11]*free,0);
         bind("DragonTailEnd",tail,-3.61f,2.4f,32.4f,
-                -1+wave(lift-2.94f,5),clamp(angle("DragonTailEnd").y*.43f+wave(phase-2.9f,12),-22,22),0);
+                -1+wave(lift-2.94f,5)+motion[j+12]*free,clamp(angle("DragonTailEnd").y*.43f+wave(phase-2.9f,12)+motion[j+13]*free,-26,26),0);
         limb(true,chest,hips);limb(false,chest,hips);
     }
 
@@ -184,7 +265,9 @@ final class DragonSoulPose {
     private void alignSpear(Matrix4f hand,float closure,float carry){
         var a=angle("longspear");
         float sweep=smooth((1-carry)*6)*smooth((carry-.18f)*2);
-        float pitch=(a.x-65*drawArc(carry))*D,arc=(a.y-60*sweep-5*smooth(carry*12)*smooth((.24f-carry)*7))*D;
+        // Roll the butt out past the mantle before lifting the blade into guard.
+        float pitch=(a.x+9*drawArc(carry)+46*forwardGuard*smooth(12*carry)*smooth((.47f-carry)*4))*D;
+        float arc=(a.y-66*forwardGuard*drawArc(smooth(1.7f*carry))-23*smooth(carry)-28*sweep-24*smooth(carry*9)*smooth((.38f-carry)*7))*D;
         float sn=(float)Math.sin(pitch),cs=(float)Math.cos(pitch);
         float sa=(float)Math.sin(arc),ca=(float)Math.cos(arc);
         axis.set(-sn*sa,cs,sn*ca);
@@ -194,7 +277,12 @@ final class DragonSoulPose {
         // Respect wrist limits. The shaft follows the resulting fist exactly,
         // including during blends. Never redirect the spear through the fingers.
         if(delta>1.e-5f){
-            float amount=Math.min(1,43*D/delta)*smooth(closure*1.25f);
+            // Ease into the wrist stop. A hard min() changes tip velocity
+            // instantaneously whenever the requested aim crosses the limit.
+            float limit=43*D,band=5*D;
+            float excess=clamp(delta-limit+band,0,2*band);
+            float turn=delta>limit+band?limit:delta-excess*excess/(4*band);
+            float amount=turn/delta*smooth(closure*1.25f);
             swing.rotationTo(palmAxis,axis);
             correction.identity().slerp(swing,amount);
             hand.transformPosition(10.542f,24.814f,.851f,point);
@@ -204,7 +292,7 @@ final class DragonSoulPose {
         hand.transformPosition(GRIP_X,GRIP_Y,GRIP_Z,grip);
         // Keep the legacy spear transform separate. The optional shaft extends
         // from -36.25 to +10.25 in bind space, so +13 centres it in the palm.
-        gripOffset=clamp(angle("RightForeArm").y-13*smooth(carry*16)*smooth((.35f-carry)*5),0,13);
+        gripOffset=clamp(angle("RightForeArm").y-13*(1-forwardGuard)*smooth(carry*16)*smooth((.35f-carry)*5),0,13);
         slide=13.75f;
         hand.transformDirection(.61f,.79f,0,upVector);
         spear.translation(grip).rotateTowards(axis,upVector).rotateZ(a.z*D)

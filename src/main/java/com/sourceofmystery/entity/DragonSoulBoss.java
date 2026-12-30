@@ -299,6 +299,7 @@ public class DragonSoulBoss extends Monster implements GeoEntity {
     public int soulActionRevision(){return motionRevision;}
     public int soulActionStart(){return motionStart;}
     public String soulBase(){
+        if(spearOut())return "recall";
         return switch(mode()){
             case MODE_CARRY -> "carry";
             case MODE_FIGHT -> gliding?"fly":"stance";
