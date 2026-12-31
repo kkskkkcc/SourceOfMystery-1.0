@@ -167,12 +167,59 @@ final class DragonSoulPose {
         if(right)alignSpear(hand,closure,carry);
         fingers(right,hand,closure,sign);
         var h=angle(upper);
-        var thigh=bind(upper,hips,s*1.68f,21.85f,-.24f,clamp(h.x,-17,96),clamp(h.y,-12,12),s*clamp(h.z*s,-8,17));
+        float abduction=17+(right?17:54)*sideKick;
+        var thigh=bind(upper,hips,s*1.68f,21.85f,-.24f,clamp(h.x,-17,96),
+                clamp(h.y,-12,12),s*clamp(h.z*s,-8,abduction));
         var shin=bind(lower,thigh,s*1.63f,12.44f,-.12f,clamp(angle(lower).x,-108,-1),0,0);
-        support(right?"RightKnee":"LeftKnee",thigh,shin,s*1.63f,12.44f,-.12f,.5f,-.16f*smooth(-angle(lower).x/96));
         String ankle=right?"RightFoot":"LeftFoot";
-        bind(ankle,shin,s*1.51f,2.72f,.68f,clamp(angle(ankle).x,-28,16),0,clamp(angle(ankle).z,-8,8));
+        var foot=bind(ankle,shin,s*1.51f,2.72f,.68f,clamp(angle(ankle).x,-28,16),0,clamp(angle(ankle).z,-8,8));
+        float contact=right?plantWeight():0;
+        if(contact>0)plant(hips,thigh,shin,foot,contact);
+        support(right?"RightKnee":"LeftKnee",thigh,shin,s*1.63f,12.44f,-.12f,.5f,-.16f*smooth(-angle(lower).x/96)*(1-contact));
     }
+    // The kick's RightLowerLeg.z curve is a contact weight, not axial twist.
+    // Work in model sixteenths, removing the animated root from the fixed
+    // support point before solving. Keep all scratch state on the render rig.
+    static final float PLANT_X=.2f,PLANT_Z=-33.75f;
+    float plantWeight(){return clamp(angle("RightLowerLeg").z,0,1);}
+    final Vector3f rootOffset=new Vector3f(),hipPoint=new Vector3f(),kneePoint=new Vector3f();
+    private final Vector3f legDir=new Vector3f(),pole=new Vector3f(),segment=new Vector3f();
+    private final org.joml.Quaternionf soleRotation=new org.joml.Quaternionf().rotationY(-90*D);
+    private static final float THIGH2=.05f*.05f+9.41f*9.41f+.12f*.12f;
+    private static final float SHIN2=.12f*.12f+9.72f*9.72f+.8f*.8f;
+    private static final float MAX_LEG=(float)(Math.sqrt(THIGH2)+Math.sqrt(SHIN2))-.001f;
+
+    private void plant(Matrix4f hips,Matrix4f thigh,Matrix4f shin,Matrix4f foot,float weight){
+        hips.transformPosition(1.68f,21.85f,-.24f,hipPoint);
+        // Right boot's lowest vertices are at y=.0277 in bind space.
+        legDir.set(PLANT_X,2.6923f,PLANT_Z).sub(rootOffset).sub(hipPoint);
+        float distance=legDir.length();
+        if(distance<.001f)return;
+        legDir.div(distance);
+        distance=clamp(distance,12,MAX_LEG);
+        float along=(THIGH2-SHIN2+distance*distance)/(2*distance);
+        float bend=(float)Math.sqrt(Math.max(0,THIGH2-along*along));
+        // Pole follows the toes, perpendicular to the hip-to-ankle axis.
+        pole.set(1,0,0).fma(-legDir.x,legDir);
+        if(pole.lengthSquared()<1e-6f)return;
+        pole.normalize();
+        segment.set(legDir).mul(along).fma(bend,pole);
+        // Bind offsets below are pre-rotated into the planted boot's frame.
+        qb.rotationTo(-.12f,-9.41f,-.05f,segment.x,segment.y,segment.z).mul(soleRotation);
+        pivot(thigh,hipPoint,1.68f,21.85f,-.24f,weight);
+        thigh.transformPosition(1.63f,12.44f,-.12f,kneePoint);
+        segment.set(legDir).mul(distance-along).fma(-bend,pole);
+        qb.rotationTo(-.8f,-9.72f,-.12f,segment.x,segment.y,segment.z).mul(soleRotation);
+        pivot(shin,kneePoint,1.63f,12.44f,-.12f,weight);
+        shin.transformPosition(1.51f,2.72f,.68f,socket);
+        qb.set(soleRotation);
+        pivot(foot,socket,1.51f,2.72f,.68f,weight);
+    }
+    private void pivot(Matrix4f bone,Vector3f origin,float x,float y,float z,float weight){
+        bone.getNormalizedRotation(qa).slerp(qb,weight);
+        bone.translation(origin).rotate(qa).translate(-x,-y,-z);
+    }
+
     private final org.joml.Quaternionf qa=new org.joml.Quaternionf(),qb=new org.joml.Quaternionf();
     private final Vector3f socket=new Vector3f();
     // Slerp about the actual joint centre. Linear matrix blending would
@@ -188,6 +235,7 @@ final class DragonSoulPose {
 
     float[] motion=new float[SoulInertia.SIZE];
     void follow(SoulInertia inertia,float time,float x,float y,float forward){
+        rootOffset.set(x,y,-forward);
         var a=angle("AllBody");var u=angle("UpBody");var v=angle("UpperBody");
         float pelvis=angle("Facing").y+a.y;
         inertia.update(time,pelvis,pelvis+u.y+v.y,a.x+u.x+v.x,a.z+u.z+v.z,x,y,forward);
@@ -204,37 +252,46 @@ final class DragonSoulPose {
             for(int i=0;i<4;i++){
                 int j=side*12+i*3;
                 float[] p=ANCHORS[i];
+                // Sweep the leading panel behind the hip, away from the heel.
+                float trail=(sign<0?sideKick:-sideKick*.91f)*(1-i*.22f);
                 float free=(1-.83f*tucked)*(.66f+i*.15f);
                 panel=bind(PANELS[side][i],panel,sign*p[0],p[1],p[2],
-                        motion[j]*free,motion[j+1]*free,motion[j+2]*free);
+                        motion[j]*free,motion[j+1]*free+trail*19,motion[j+2]*free+trail*17);
             }
         }
     }
 
     private static float wave(float phase,float amplitude){return amplitude*(float)Math.sin(phase);}
     void solve(float time){solve(time,0,0,0);}
+    // The pelvis takes over the roll as the striking thigh straightens.
+    // Follow interpolated channels so interruptions unwind smoothly.
+    private float sideKick, horizontal;
     void solve(float time,float gaze,float nod,float tiltHead){
         float carried=clamp(-angle("RightForeArm").z/80,0,1);
         seal=clamp(angle("LeftForeArm").z,0,carried);
         forwardGuard=smooth((carried-seal)*8);
         var a=angle("AllBody");var u=angle("UpBody");var v=angle("UpperBody");var h=angle("Head");
+        sideKick=Math.max(smooth((-angle("LeftLeg").z-16)/23),smooth((-a.z-10)/20));
+        // Fold the lower wing at its outer joint as the airborne body
+        // banks. Keep the wing root clear of the hair and lift the tail.
+        horizontal=smooth((-a.z-18)/52);
         float tilt=clamp(a.x,-19,31);
         identity.rotationY(angle("Facing").y*D);
-        var hips=bind("DownBody",identity,0,21.85f,-.24f,tilt,clamp(a.y,-17,17),clamp(a.z,-9,9));
+        var hips=bind("DownBody",identity,0,21.85f,-.24f,tilt,clamp(a.y,-17,17),clamp(a.z,-9-78*sideKick,9));
         float twist=clamp(u.y+v.y,-51,51);
         var spine=bind("Waist",hips,0,23.7f,-.24f,clamp(u.x,-6,6),twist*.43f,clamp(u.z,-5,5));
         var chest=bind("UpperBody",spine,0,26.35f,-.32f,clamp(v.x,-8,8),twist*.57f,clamp(v.z,-7,7));
-        bind("Head",chest,0,33.58f,.39f,clamp(h.x+nod,-20,28),clamp(h.y+gaze,-35,35),clamp(h.z+tiltHead,-10,10));
+        bind("Head",chest,0,33.58f,.39f,clamp(h.x+nod,-20-16*sideKick,28),clamp(h.y+gaze,-35,35+10*sideKick),clamp(h.z+tiltHead,-10,10));
         // Settle the hair and mantle against the spine before closing the grip.
         float tucked=smooth(seal*(2.5f+6*forwardGuard));
-        bind("LongHair",chest,0,35,2,-5+7*tucked+clamp(angle("LongHair").x*.22f,-6,5),h.y*.16f,h.z*.12f);
+        bind("LongHair",chest,0,35,2,-5+7*tucked+clamp(angle("LongHair").x*.22f,-6,5),h.y*(.16f-.16f*sideKick),h.z*.12f-7*sideKick);
         var collar=bind("Cape",chest,0,30,1.3f,-7f+(2-1.65f*tucked)*(float)Math.sin(time*.11f)+8.5f*tucked,-twist*.84f,-16*tucked);
         mantle(collar,tucked);
         for(int s=-1;s<=1;s+=2){
             String name=s>0?"fly":"fly2";var wing=angle(name);
             float stroke=clamp(wing.z*s,-11,23);
-            var base=bind(name,chest,s*4.87f,30.88f,2.47f,clamp(wing.x,-6,7),s*clamp(wing.y*s,-18,-12),s*stroke);
-            bind(s>0?"WingR":"WingL",base,s*13.5f,37.4f,5.2f,0,-s*4,s*(stroke*.17f+2*(float)Math.sin(time*.14f-.7f)));
+            var base=bind(name,chest,s*4.87f,30.88f,2.47f,clamp(wing.x,-6,7),s*clamp(wing.y*s,-18,-12)-(s>0?6:0)*horizontal,s*stroke);
+            bind(s>0?"WingR":"WingL",base,s*13.5f,37.4f,5.2f,0,-s*4-(s>0?39:0)*horizontal,s*(stroke*.17f+2*(float)Math.sin(time*.14f-.7f)));
         }
         // Travelling bend in pelvis space. Keep phase across action changes,
         // with the heavy root leading and the tip trailing in two planes.
@@ -243,11 +300,11 @@ final class DragonSoulPose {
         float free=1-.85f*tucked;
         int j=SoulInertia.TAIL;
         var tail=bind("DragonTailDetail",hips,0,23.25f,1.38f,
-                -tilt*.1f-8+wave(lift,1.1f)+5*smooth(9*seal)*forwardGuard+motion[j]*free,
+                -tilt*.1f-8-39*horizontal+wave(lift,1.1f)+5*smooth(9*seal)*forwardGuard+motion[j]*free,
                 clamp(angle("DragonTailDetail").y+wave(phase,2.6f)+motion[j+1]*free,-14,14),0);
         tail=bind("TailFlex1",tail,-.23f,19.2f,7.4f,motion[j+2]*free,motion[j+3]*free,0);
         tail=bind("DragonTailMid",tail,-.4f,15.4f,13.4f,
-                wave(lift-.96f,2.1f)+motion[j+4]*free,clamp(angle("DragonTailMid").y*.63f+wave(phase-.91f,5)+motion[j+5]*free,-18,18),0);
+                wave(lift-.96f,2.1f)-14*horizontal+motion[j+4]*free,clamp(angle("DragonTailMid").y*.63f+wave(phase-.91f,5)+motion[j+5]*free,-18,18),0);
         tail=bind("TailFlex2",tail,-3.84f,10.65f,17.05f,motion[j+6]*free,motion[j+7]*free,0);
         tail=bind("DragonTailTip",tail,-7.28f,5.9f,20.7f,
                 -3+wave(lift-1.9f,3.6f)+motion[j+8]*free,clamp(angle("DragonTailTip").y*.52f+wave(phase-1.84f,8)+motion[j+9]*free,-22,22),0);

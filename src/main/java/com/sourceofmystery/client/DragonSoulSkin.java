@@ -95,6 +95,40 @@ final class DragonSoulSkin {
     private final DragonSoulMotion library;
     boolean usesMotionPlayer(){return library!=null;}
     private final Map<DragonSoulBoss,DragonSoulMotion.Player> players=new WeakHashMap<>();
+    private final Map<DragonSoulBoss,FootPlant> plants=new WeakHashMap<>();
+    // The boss normally hovers above its target. Ground the whole pose at the
+    // right boot, without moving the authoritative hitbox or dragging the
+    // foot along with late network corrections to position or facing.
+    private static final class FootPlant {
+        private int revision;
+        private boolean pinned;
+        private double x,y,z,level;
+        private float facing;
+
+        void apply(DragonSoulBoss entity,float partial,float yaw,float sin,float cos,float weight,Matrix4f root){
+            var pos=entity.getPosition(partial);
+            if(revision!=entity.soulActionRevision() || pos.distanceToSqr(x,y,z)>9 || weight<=0){
+                pinned=false;
+                revision=entity.soulActionRevision();
+            }
+            if(!pinned){
+                x=pos.x;y=pos.y;z=pos.z;facing=yaw;
+                double px=x-(cos*DragonSoulPose.PLANT_X-sin*DragonSoulPose.PLANT_Z)/16;
+                double pz=z-(sin*DragonSoulPose.PLANT_X+cos*DragonSoulPose.PLANT_Z)/16;
+                var start=new net.minecraft.world.phys.Vec3(px,y+1.125,pz);
+                var hit=entity.level().clip(new net.minecraft.world.level.ClipContext(start,start.add(0,-4.125,0),
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE,entity));
+                // Preserve aerial attacks over voids and deep drop-offs.
+                level=hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK?hit.getLocation().y:y;
+                pinned=weight>=.99999f;
+            }
+            float dx=(float)(x-pos.x),dz=(float)(z-pos.z);
+            root.translate((-cos*dx-sin*dz)*weight,(float)(level-pos.y)*weight,(sin*dx-cos*dz)*weight)
+                    .rotateY(net.minecraft.util.Mth.wrapDegrees(yaw-facing)*net.minecraft.util.Mth.DEG_TO_RAD*weight);
+        }
+    }
+
     private static final ResourceLocation PHASES=new ResourceLocation(SourceOfMystery.MOD_ID,
             "animations/entity/coralie.animation.bin");
     private float blink,voice,width,brow;
@@ -155,6 +189,9 @@ final class DragonSoulSkin {
             player.inertia.travel(-yaw,-cos*dx-sin*dz,dy,cos*dz-sin*dx);
             player.update(time,entity.soulBase(),entity.soulAction(),entity.soulActionRevision(),entity.soulActionStart());
             player.apply(rig);
+            float contact=rig.plantWeight();
+            if(contact>0)plants.computeIfAbsent(entity,ignored->new FootPlant())
+                    .apply(entity,partial,yaw,sin,cos,contact,root);
             root.translate(-player.pose[0]/16,player.pose[1]/16,player.pose[2]/16);
         }
         rig.solve(time,face.yaw,face.nod,face.tilt);
@@ -166,6 +203,9 @@ final class DragonSoulSkin {
         DragonSoulPose.world(root,rig.joints.get(kick?"LeftFoot":"LeftHand"),effectFrame);
         if(kick)effectFrame.translate(-1.5f/16,.65f/16,-1.21f/16);
         else effectFrame.translate(-11.6f/16,23.62f/16,.88f/16);
+        // The custom lance is drawn separately from the Gecko controller.
+        // Suppress the held mesh and its trail for the full projectile flight.
+        if("recall".equals(entity.soulBase()))spear=null;
         if(spear!=null)weapon.scale(spear.getScaleX(),spear.getScaleY(),spear.getScaleZ());
         shut=Math.max(blink,pain*pain*(3-2*pain));
         glare=(.78f+.19f*focus+.03f*(float)Math.sin(time*.087f))*(1-shut);

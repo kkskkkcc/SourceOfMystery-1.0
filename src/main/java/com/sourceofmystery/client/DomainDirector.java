@@ -25,7 +25,8 @@ public final class DomainDirector {
     public static float seconds(){return running&&world!=null?(world.getGameTime()-started+Minecraft.getInstance().getFrameTime()+offset)/20f:0;}
     public static void start(DomainVisuals.View field){
         var mc=Minecraft.getInstance();if(running&&field.data().token().equals(token))return;
-        if(mc.player==null||mc.level==null||DivineCGDirector.active()||OfferingIntroDirector.active())return;
+        if(mc.player==null||mc.level==null||DivineCGDirector.active()||OfferingIntroDirector.active()
+                ||BlackDragonDirector.active()||(!running && mc.getCameraEntity()!=mc.player))return;
         if(running)stop();world=mc.level;token=field.data().token();origin=field.center(1);yaw=field.yaw();pitch=mc.player.getXRot();
         initialEye=mc.player.getEyePosition();initialLook=initialEye.add(mc.player.getLookAngle().scale(5));
         forward=new Vec3(-Math.sin(yaw*Mth.DEG_TO_RAD),0,Math.cos(yaw*Mth.DEG_TO_RAD));side=new Vec3(forward.z,0,-forward.x);
@@ -36,7 +37,8 @@ public final class DomainDirector {
     }
     public static void stop(){
         if(!running)return;var mc=Minecraft.getInstance();
-        mc.setCameraEntity(oldCamera!=null&&oldCamera.level()==mc.level&&!oldCamera.isRemoved()?oldCamera:mc.player);
+        if(mc.getCameraEntity()==camera && mc.player!=null)
+            mc.setCameraEntity(oldCamera!=null&&oldCamera.level()==mc.level&&!oldCamera.isRemoved()?oldCamera:mc.player);
         mc.options.setCameraType(oldType);mc.options.hideGui=gui;
         if(mc.player!=null){mc.player.setYRot(yaw);mc.player.yRotO=yaw;mc.player.setXRot(pitch);mc.player.xRotO=pitch;}
         mc.mouseHandler.setIgnoreFirstMove();running=false;camera=null;world=null;
@@ -50,7 +52,7 @@ public final class DomainDirector {
     }
     @SubscribeEvent public static void frame(TickEvent.RenderTickEvent event){
         if(event.phase!=TickEvent.Phase.START||!running)return;var mc=Minecraft.getInstance();float t=seconds();
-        if(mc.level!=world||mc.player==null||!mc.player.isAlive()||t>=10){stop();return;}
+        if(mc.level!=world||mc.player==null||!mc.player.isAlive()||mc.getCameraEntity()!=camera||t>=10){stop();return;}
         // A late authoritative position correction must move the shot together with its actor.
         // Keeping the first packet's feet position made close-ups drift above a falling player.
         origin=mc.player.getPosition(mc.getFrameTime());

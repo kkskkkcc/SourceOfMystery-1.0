@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 /** One quad per slot. World, hand and player preview transforms stay with the original renderer. */
 @Mod.EventBusSubscriber(modid = SourceOfMystery.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class GearIcons {
-    private static final String[] ITEMS = {"mystery_sword", "spirit_source_sword", "dark_source_sword",
+    private static final String[] ITEMS = {"chaos_core", "mystery_sword", "spirit_source_sword", "dark_source_sword",
             "origin_dragon_sword", "divine_punishment_sword", "dimension_breaker_staff",
             "mystery_chestplate", "spirit_source_chestplate", "dark_source_chestplate",
             "origin_dragon_chestplate", "divine_blessing_chestplate"};

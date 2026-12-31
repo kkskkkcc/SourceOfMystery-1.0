@@ -6,6 +6,8 @@ import com.sourceofmystery.guardian.GuardianShields;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import com.sourceofmystery.cinematic.BlackDragonStance;
+import com.sourceofmystery.cinematic.BlackDragonTurn;
+import com.sourceofmystery.cinematic.BlackDragonCombatMotion;
 import com.sourceofmystery.cinematic.BlackDragonCast;
 import com.sourceofmystery.cinematic.BlackDragonFlight;
 import com.sourceofmystery.cinematic.BlackDragonSweep;
@@ -39,7 +41,7 @@ public final class LegendaryBlackDragon extends Monster {
     public static final float SCALE=80f/33.744225f;
     public enum Move {
         REST(0,0,0), BITE(42,70,40), SLAM(38,82,50), WING(26,58,45), TAIL(46,83,45),
-        STOMP(18,43,20), BREATH(38,116,60), CROSS(60,306,60),
+        STOMP(18,43,20), BREATH(38,116,60), CROSS(BlackDragonFlight.FIRST,BlackDragonFlight.DURATION,60),
         DOUBLE_BITE(42,106,40), RUSH(38,83,45), ROAR(44,83,20), VOLLEY(38,112,60),
         SWOOP(79,143,45), TALONS(79,143,45), SKY_BITE(79,143,40), SKY_TAIL(79,143,45), HOVER_FIRE(56,155,60),
         CLAW(46,76,45), ECLIPSE(200,300,60), REND(46,114,45);
@@ -67,7 +69,7 @@ public final class LegendaryBlackDragon extends Monster {
             int hold=switch(this){
                 case BREATH,VOLLEY,HOVER_FIRE -> hit+44;
                 case DOUBLE_BITE -> hit+37;
-                case CROSS -> 257;
+                case CROSS -> BlackDragonFlight.LAST;
                 case RUSH -> hit+20;
                 default -> hit+6;
             };
@@ -92,6 +94,7 @@ public final class LegendaryBlackDragon extends Monster {
     static final double RUSH_LENGTH=56;
     final BlackDragonRuin ruin=new BlackDragonRuin();
     private float heading;
+    public final BlackDragonTurn turning=new BlackDragonTurn();
     private int delay=50, airCooldown=280, diveCooldown=160, roars;
     private final Set<UUID> struck=new HashSet<>();
     private Move last=Move.REST;
@@ -150,9 +153,17 @@ public final class LegendaryBlackDragon extends Monster {
             playSound(ModSounds.BLACK_INHALE.get(),3,m==Move.TAIL?.72f:.92f);
         }else playSound(SoundEvents.ENDER_DRAGON_FLAP,4,.64f);
     }
+    private int lastTurnTick=-2;
+    private float turnSpeed;
     private void face(Vec3 v,float step) {
         float desired=(float)Math.toDegrees(Math.atan2(-v.x,v.z));
-        setYRot(Mth.approachDegrees(getYRot(),desired,step));
+        float error=Mth.wrapDegrees(desired-getYRot());
+        if(lastTurnTick!=tickCount-1)turnSpeed=0;
+        lastTurnTick=tickCount;
+        float speed=Mth.clamp(error*.46f,-step,step);
+        turnSpeed=Mth.approach(turnSpeed,speed,step*.36f);
+        if(Math.abs(error)<.12f || Math.abs(turnSpeed)>Math.abs(error))turnSpeed=error;
+        setYRot(getYRot()+turnSpeed);
         setYHeadRot(getYRot());setYBodyRot(getYRot());
     }
     public static Vec3 forward(float yaw){return Vec3.directionFromRotation(0,yaw);}
@@ -173,9 +184,17 @@ public final class LegendaryBlackDragon extends Monster {
     public static float pitch(Move m,float t){
         if(m==Move.CROSS || m==Move.HOVER_FIRE)return BlackDragonFlight.pitch(m,t);
         float p=m.passTime(t);
-        return flight(m,t)*(float)(16-28*ease(p,16,34)+
-                (m.swoop()?-15*ease(p,31,46)+42*ease(p,47,59)-18*ease(p,64,84):0)
-                +13*ease(t,m.duration-32,m.duration-9));
+        if(!m.swoop())return 0;
+        // Commit the snout before a bite. Level the shoulders for the talons.
+        double angle=switch(m){
+            case SKY_BITE -> -39;
+            case TALONS -> 0;
+            case SKY_TAIL -> -5;
+            default -> -13;
+        };
+        return flight(m,t)*(float)(16-22*ease(p,16,30)-19*ease(p,31,44)
+                +(angle+25)*ease(p,44,54)+(17-angle)*ease(p,56,69)
+                -16*ease(p,70,89)+12*ease(t,m.duration-32,m.duration-9));
     }
     public static float lean(Move m,float t) {
         return switch(m){
@@ -189,7 +208,7 @@ public final class LegendaryBlackDragon extends Monster {
             case VOLLEY,HOVER_FIRE -> .52f*m.weight(t);
             case SLAM -> .82f*m.weight(t);
             case BREATH -> .55f*m.weight(t);
-            case CROSS -> (float)(.46*ease(t,20,50)*(1-ease(t,247,282)));
+            case CROSS -> .12f+.33f*BlackDragonFlight.fire(m,t);
             default -> .08f;
         };
     }
@@ -202,14 +221,20 @@ public final class LegendaryBlackDragon extends Monster {
         return pos.add(forward(yaw).scale(SCALE*(.48+a*c+b*s))).add(0,SCALE*(6.4-a*s+b*c),0);
     }
     public BlackDragonCast casting(float t,float yaw){
-        return new BlackDragonCast(move(),t,yaw,new Vec3(entityData.get(AIM)));
+        return casting(t,yaw,1);
+    }
+    public BlackDragonCast casting(float t,float yaw,float partial){
+        return new BlackDragonCast(move(),t,yaw,new Vec3(entityData.get(AIM)),turning,partial);
     }
     private void breathe(ServerLevel level,Move m,int t,Vec3 target,Vec3 side,boolean release){
         entityData.set(AIM,target.subtract(position()).toVector3f());
         if(release)BlackDragonFire.cast(level,this,position().add(casting(t,getYRot()).lips),target,side);
     }
     private Vec3 mouth(Move move,float age,double x,double z){
-        return position().add(mouthOffset(move,age,getYRot(),x,z));
+        Vec3 offset=mouthOffset(move,age,getYRot(),x,z);
+        // Only adjust part picking during locomotion. Attack origins remain locked.
+        if(move==Move.REST)offset=offset.yRot(-(x>5?.205f:.11f)*turning.steer(1));
+        return position().add(offset);
     }
     private static Vec3 mouthOffset(Move move,float age,float yaw,double x,double z) {
         var stance=BlackDragonStance.combat(move,age);
@@ -221,7 +246,7 @@ public final class LegendaryBlackDragon extends Monster {
                 BlackDragonRake r=BlackDragonRake.at(move,age);
                 point=point.yRot(r.twist()*.45f).add(forward(yaw).scale(r.drive()*SCALE));
             }
-            return point;
+            return point.add(forward(yaw).scale(BlackDragonCombatMotion.push(move,age)*SCALE));
         }
         Vec3 pivot=Vec3.ZERO.add(0,6*SCALE,0);
         Vec3 air=pivot.add(muzzle(Vec3.ZERO,yaw,lean(move,age),x,z).subtract(pivot)
@@ -268,6 +293,7 @@ public final class LegendaryBlackDragon extends Monster {
             else if(target!=null)choose(l,target);
             ruin.drain(l,this);
         }
+        turning.record(getYRot(),position(),move().airborne());
         updateParts();
     }
     private Player closest(ServerLevel level){
@@ -296,7 +322,8 @@ public final class LegendaryBlackDragon extends Monster {
         }
         if(roarCooldown<=0 && dist<=28 && last!=Move.ROAR){begin(Move.ROAR);return;}
         if(airCooldown<=0 && random.nextFloat()<.2 && dist<75 && p.position().horizontalDistance()<105) {
-            locked=p.position(); base=position();heading=getYRot();
+            locked=p.position(); base=position();
+            heading=dist<1?getYRot():(float)Math.toDegrees(Math.atan2(-v.x,v.z));
             airCooldown=900;begin(Move.CROSS);return;
         }
         if(dist>=11 && dist<74 && dot<-.25 && last!=Move.TAIL){begin(Move.TAIL);return;}
@@ -436,7 +463,9 @@ public final class LegendaryBlackDragon extends Monster {
         }
         if(previous.distanceToSqr(next)<1e-6 || frame==RUSH_TICKS-1){
             playSound(ModSounds.BLACK_IMPACT.get(),3,.83f);
-            if(frame<RUSH_TICKS-1)begin(Move.REST);
+            // A ledge cancels the damaging run, not the braking animation.
+            // Skip the remaining active ticks. Keep the recovery/cooldown.
+            if(frame<RUSH_TICKS-1)entityData.set(START,level().getGameTime()-Move.RUSH.hit-RUSH_TICKS);
         }
     }
     @Override public void handleEntityEvent(byte id){
@@ -512,6 +541,9 @@ public final class LegendaryBlackDragon extends Monster {
             begin(Move.REST);
         }
     }
+    private static Vec3 passArc(Vec3 a,Vec3 b,double horizontal,double vertical){
+        return new Vec3(Mth.lerp(horizontal,a.x,b.x),Mth.lerp(vertical,a.y,b.y),Mth.lerp(horizontal,a.z,b.z));
+    }
     // Lock the pass before takeoff. Climb, bank into the dive, strike once,
     // then swing wide on the return so the dragon never backs up through the target.
     private void swoop(ServerLevel l,Move m,int age){
@@ -523,24 +555,53 @@ public final class LegendaryBlackDragon extends Monster {
             }
         }
         Vec3 dir=forward(heading),side=forward(heading+90);
-        Vec3 high=base.add(0,23,0).subtract(dir.scale(6));
-        Vec3 hit=locked.subtract(dir.scale(m==Move.SKY_BITE?19:m==Move.TALONS?5:0)).add(0,1,0);
+        // Lock the target on takeoff. Hold position through the warning,
+        // banking to the attacking side before dropping onto the same mark.
+        double lead=m==Move.SKY_BITE?13:m==Move.TALONS?15:0;
+        double height=m==Move.TALONS?.25:m==Move.SKY_TAIL?4.7:m==Move.SWOOP?3.5:1;
+        double lateral=switch(m){
+            case SKY_TAIL -> 8;
+            case SKY_BITE -> -4;
+            case TALONS -> 2;
+            default -> 0;
+        };
+        Vec3 high=base.add(0,m==Move.SKY_BITE?26:23,0).subtract(dir.scale(6)).add(side.scale(lateral));
+        Vec3 hit=locked.subtract(dir.scale(lead)).add(0,height,0);
         Vec3 far=locked.add(dir.scale(22)).add(0,20,0);
         Vec3 next;
         if(t<30)next=base.lerp(high,ease(t,6,30));
-        else if(t<55)next=high.lerp(hit,Math.pow(ramp(t,30,55),1.5));
-        else if(t<77)next=hit.lerp(far,1-Math.pow(1-ramp(t,55,77),1.5));
-        else next=far.lerp(base,ease(t,77,119)).add(side.scale(18*Math.sin(Math.PI*ramp(t,77,119))));
+        else if(t==30){
+            double u=ramp(age,30,54);
+            next=high.add(0,1.16*Math.pow(Math.sin(Math.PI*u),2),0);
+        }else if(t<55){
+            double u=ramp(t,30,55);
+            next=passArc(high,hit,u*u*(1.65-.65*u),ease(u*u,0,1));
+        }else if(t<77){
+            double u=ramp(t,55,77);
+            next=passArc(hit,far,1-Math.pow(1-u,1.5),ease(u,0,1));
+        }else{
+            // Continue forward through the turn, then flare in the original
+            // direction. The same curve drives heading, so the dragon cannot
+            // reverse in place while the body is still travelling sideways.
+            double u=ramp(t,77,119);
+            double v=u+u*u*(1-u);
+            double a=2*Math.PI*v;
+            next=far.lerp(base,ease(v,0,1)).add(dir.scale(8*Math.sin(a))).add(side.scale(12*(1-Math.cos(a))));
+            double tangent=16*Math.PI*Math.cos(a)-6*v*(1-v)*far.subtract(base).dot(dir);
+            double across=24*Math.PI*Math.sin(a)-6*v*(1-v)*far.subtract(base).dot(side);
+            float yaw=(float)Math.toDegrees(Math.atan2(across,tangent));
+            if(v>.5 && yaw<0)yaw+=360;
+            setYRot(heading+yaw);
+        }
         if(!l.hasChunkAt(BlockPos.containing(next))){
             setPos(base);setYRot(heading);begin(Move.REST);return;
         }
         if(age>=m.duration){setPos(base);setYRot(heading);return;}
-        if(t>76)face(t<106?next.subtract(position()):dir,15);
         if(m==Move.SKY_TAIL && t>=38 && t<=76)setYRot(heading+360*(float)ease(t,38,76));
         setPos(next);
         if(t==48)playSound(ModSounds.BLACK_CLAW.get(),5,.76f);
         if(age>=m.hit && age<=m.hit+7){
-            strike(m,next.add(dir.scale(m==Move.SKY_BITE?19:m==Move.TALONS?5:0)),m==Move.SKY_TAIL?20:16);
+            strike(m,next.add(dir.scale(lead)),m==Move.SKY_TAIL?20:16);
         }
     }
     private void strike(Move m,Vec3 center,double radius){
@@ -604,13 +665,19 @@ public final class LegendaryBlackDragon extends Monster {
             setPos(base);setYRot(heading);begin(Move.REST);return;
         }
         if(t>=Move.CROSS.duration){setPos(base);setYRot(heading);return;}
-        // Turn into the next lane before the dive, banking across the curved link.
-        Vec3 velocity=BlackDragonFlight.position(base,locked,heading,t+2).subtract(next);
-        if(t>286)face(forward(heading),11);
-        else if(phase>=15 && phase<=73)face(d,14);
-        else if(velocity.horizontalDistanceSqr()>.001)face(velocity,12);
+        if(t>=BlackDragonFlight.FIRST-1 && t<=BlackDragonFlight.LAST){
+            float wanted=BlackDragonFlight.heading(heading,t);
+            setYRot(getYRot()+Mth.wrapDegrees(wanted-getYRot()));
+            setYHeadRot(getYRot());setYBodyRot(getYRot());
+        }else{
+            Vec3 velocity=BlackDragonFlight.position(base,locked,heading,t+.5)
+                    .subtract(BlackDragonFlight.position(base,locked,heading,t-.5));
+            if(t>BlackDragonFlight.DURATION-9)face(forward(heading),12);
+            else if(t>=BlackDragonFlight.FIRST-9 && t<BlackDragonFlight.FIRST)face(d,13);
+            else if(velocity.horizontalDistanceSqr()>.001)face(velocity,13);
+        }
         setPos(next);
-        if(phase>=0 && phase<24 && phase%5==0){
+        if(phase>=-24 && phase<0 && (phase+24)%5==0){
             for(int n=-27;n<=27;n+=3){
                 Vec3 mark=locked.add(d.scale(n));
                 BlockPos pos=BlockPos.containing(mark);
@@ -620,10 +687,12 @@ public final class LegendaryBlackDragon extends Monster {
                 }
             }
         }
-        if(phase==24)playSound(SoundEvents.ENDER_DRAGON_SHOOT,5,.7f);
-        if(phase>=12 && phase<=79){
+        if(phase==0)playSound(SoundEvents.ENDER_DRAGON_SHOOT,5,.7f);
+        if(phase>=-12 && phase<=BlackDragonFlight.RUN+8){
+            // Extend the target along the lane through opening and closing.
+            // The jaw never has to look backwards to chase a fixed endpoint.
             Vec3 mark=BlackDragonFlight.mark(locked,heading,t);
-            breathe(l,Move.CROSS,t,mark.add(0,-3,0),new Vec3(d.z,0,-d.x),phase>=24 && phase<=73);
+            breathe(l,Move.CROSS,t,mark,new Vec3(d.z,0,-d.x),phase>=0 && phase<=BlackDragonFlight.RUN);
         }
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {

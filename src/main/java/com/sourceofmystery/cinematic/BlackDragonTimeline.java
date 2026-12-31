@@ -80,6 +80,36 @@ public final class BlackDragonTimeline {
         return (float)((.8*crouch(t)+.32*pulse(t,IMPACT-.5,IMPACT+2,IMPACT+3,IMPACT+10))
                 +.10*pulse(t,IMPACT+9,IMPACT+12,IMPACT+12,IMPACT+16));
     }
+    public static double veilOut(double t){
+        return t<RETURN?0:1-ease(t,RETURN,RETURN+18);
+    }
+    public static float cinemaBars(double t){
+        if(t<RETURN)return .093f*(float)ease(t,0,16);
+        if(t<RETURN+16)return .093f*(float)(1-ease(t,RETURN,RETURN+16));
+        if(t>=LOCK && t<RELEASE+26)return .082f*(float)pulse(t,LOCK,LOCK+16,RELEASE+4,RELEASE+26);
+        return 0;
+    }
+    public static double omen(double t){
+        return pulse(t,RETURN,QUAKE+10,RISE+2,RISE+18);
+    }
+    public static double implode(double t){
+        return pulse(t,RISE-12,RISE-1,RISE,RISE+4);
+    }
+    public static double eruption(double t){
+        return t<RISE+2||t>SPIRAL+12?0:pulse(t,RISE+2,RISE+6,RISE+9,SPIRAL+12);
+    }
+    public static double spiralRadius(double t){
+        return 7.5*pulse(t,RISE+4,SPIRAL,ALIGN+8,DIVE+6);
+    }
+    public static double inhaleCharge(double t){
+        return pulse(t,BELLOW-20,BELLOW-3,BELLOW,BELLOW+4);
+    }
+    public static double roarBlast(double t){
+        return t<BELLOW||t>BELLOW+24?0:ease(t,BELLOW,BELLOW+2)*(1-ease(t,BELLOW+6,BELLOW+24));
+    }
+    public static double titleAlpha(double t){
+        return pulse(t,BELLOW+2,BELLOW+10,END-14,END);
+    }
     public static boolean free(double t) { return (t>=RETURN && t<LOCK) || t>=RELEASE; }
     public static double ramp(double t,double a,double b) { return Math.min(1,Math.max(0,(t-a)/(b-a))); }
     public static double ease(double t,double a,double b) {

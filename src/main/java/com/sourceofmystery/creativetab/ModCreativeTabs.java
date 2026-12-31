@@ -24,6 +24,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.MYSTERY_INGOT.get());
                         output.accept(ModItems.HEAVENLY_DAO_FRAGMENT.get());
                         output.accept(ModItems.DRAGON_SOUL.get());
+                        output.accept(ModItems.CHAOS_CORE.get());
                         output.accept(ModItems.WOOD_SOURCE.get());
                         output.accept(ModItems.GOLD_SOURCE.get());
                         output.accept(ModItems.WATER_SOURCE.get());

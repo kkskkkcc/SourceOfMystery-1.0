@@ -70,11 +70,13 @@ public class ModRecipeProvider extends RecipeProvider {
         altar(AltarRecipeTier.S, ModItems.DIVINE_PUNISHMENT_SWORD.get())
                 .needs(ModItems.HEAVENLY_DAO_FRAGMENT.get(), 4)
                 .needs(Items.NETHER_STAR, 2)
+                .needs(ModItems.CHAOS_CORE.get(), 1)
                 .needs(ModItems.ORIGIN_DRAGON_SWORD.get(), 1)
                 .save(output);
         altar(AltarRecipeTier.S_PLUS, ModItems.DIVINE_BLESSING_CHESTPLATE.get())
                 .needs(ModItems.HEAVENLY_DAO_FRAGMENT.get(), 4)
                 .needs(Items.NETHER_STAR, 2)
+                .needs(ModItems.CHAOS_CORE.get(), 1)
                 .needs(ModItems.ORIGIN_DRAGON_CHESTPLATE.get(), 1)
                 .save(output);
 

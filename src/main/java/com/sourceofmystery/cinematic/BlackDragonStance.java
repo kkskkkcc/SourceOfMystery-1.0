@@ -5,6 +5,7 @@ import com.sourceofmystery.entity.LegendaryBlackDragon.Move;
 import net.minecraft.world.phys.Vec3;
 import static com.sourceofmystery.cinematic.BlackDragonTimeline.*;
 import static java.lang.Math.*;
+import static com.sourceofmystery.cinematic.BlackDragonCombatMotion.*;
 
 /** Sagittal skeleton in Prime bind coordinates. Shared by skinning, head hitboxes and breath. */
 public record BlackDragonStance(float weight,float sink,float lumbar,float thorax,float look) {
@@ -15,23 +16,31 @@ public record BlackDragonStance(float weight,float sink,float lumbar,float thora
     }
     public static BlackDragonStance combat(Move m,float t){
         float w=1-LegendaryBlackDragon.flight(m,t);
+        if(m==Move.TALONS)w+=(1-w)*(float)pulse(t,66,78,81,95);
         if(m==Move.ECLIPSE)w=1-(float)pulse(t,0,26,267,299);
         float look=switch(m){
-            case BITE,DOUBLE_BITE -> .28f-.24f*m.windup(t)+.62f*m.weight(t);
+            case BITE,DOUBLE_BITE -> .28f-.24f*draw(m,t)+.62f*snap(m,t)-.055f*recoil(m,t);
             case CLAW,REND -> .28f-.15f*m.windup(t)+.22f*m.weight(t);
-            case RUSH -> .28f+.27f*m.windup(t)+.33f*m.weight(t);
+            case RUSH -> .28f+.27f*(float)pulse(t,2,28,31,40)+.33f*m.weight(t)+.07f*brake(t);
             case BREATH,VOLLEY -> .28f-.26f*m.windup(t)+.24f*m.weight(t);
             case ROAR -> .28f+.18f*m.windup(t)-.48f*voice(t-m.hit,false);
-            case SLAM -> .28f-.54f*m.windup(t)+.35f*m.weight(t);
+            case SLAM -> .28f-.54f*lift(t)+.35f*brace(t);
             default -> .28f;
         };
         float load=switch(m){
-            case SLAM -> .67f*m.weight(t)-.28f*m.windup(t);
-            case BITE,DOUBLE_BITE -> .24f*m.weight(t)-.12f*m.windup(t);
+            case SLAM -> .67f*brace(t)-.28f*lift(t)+.28f*(float)pulse(t,0,5,6,16);
+            case BITE,DOUBLE_BITE -> .24f*snap(m,t)-.12f*draw(m,t)+.08f*recoil(m,t);
             case CLAW,REND -> .53f*m.weight(t)-.31f*m.windup(t);
-            case RUSH -> .38f*m.windup(t);
+            case RUSH -> (float)(.46*pulse(t,3,28,31,40)+.18*pulse(t,37,42,53,58)+.5*brake(t));
+            case ROAR -> (float)(.22*pulse(t,10,32,35,44)-.18*pulse(t,38,46,51,71));
+            case VOLLEY -> .15f*LegendaryBlackDragon.recoil(t)-.13f*m.windup(t);
+            case BREATH -> (float)(-.19*pulse(t,5,28,32,39)+.21*pulse(t,31,40,77,98));
+            case TALONS -> (float)(.46*pulse(t,71,80,81,92));
+            case STOMP -> (float)(-.15*pulse(t,1,10,13,18)+.38*pulse(t,14,19,21,34));
+            case WING -> (float)(.18*pulse(t,2,16,19,25)+.26*pulse(t,22,28,29,46));
             default -> 0;
         };
+        if(m.airborne())load+=.45f*(float)pulse(t,0,5,6,14)+.70f*land(m,t);
         return low(w,load,look);
     }
     private static BlackDragonStance low(float w,float load,float look){

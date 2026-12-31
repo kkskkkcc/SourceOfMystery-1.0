@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import com.sourceofmystery.cinematic.BlackDragonSweep;
 import com.sourceofmystery.cinematic.BlackDragonCast;
+import com.sourceofmystery.cinematic.BlackDragonFlight;
 import com.sourceofmystery.entity.LegendaryBlackDragon;
 import com.sourceofmystery.entity.LegendaryBlackDragon.Move;
 import com.sourceofmystery.network.BlackFlamePacket;
@@ -29,6 +30,18 @@ public final class BlackDragonCombatEffects {
     private record Jet(Vec3 a,Vec3 b,long tick){}
     private static final ArrayDeque<Jet> jets=new ArrayDeque<>();
     private static ClientLevel world;
+    // Client entity interpolation trails the server by several blocks at strafing speed.
+    // Use the rendered lips only at the nozzle. Keep the server contact point fixed.
+    private static final ArrayDeque<Vec3> mouths=new ArrayDeque<>();
+    private static Vec3 nozzle(Vec3 origin){
+        double best=16*16;
+        Vec3 result=origin;
+        for(Vec3 p:mouths){
+            double d=p.distanceToSqr(origin);
+            if(d<best){best=d;result=p;}
+        }
+        return result;
+    }
 
     // One packet describes one clipped flame. Keep only a brief turbulent wake
     // instead of spawning thousands of long-lived particles during a pass.
@@ -47,9 +60,11 @@ public final class BlackDragonCombatEffects {
             level.addParticle(ParticleTypes.LARGE_SMOKE,q.x,q.y,q.z,0,.12,0);
         }
     }
-    @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut e){jets.clear();world=null;}
+    @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut e){jets.clear();mouths.clear();world=null;}
     @SubscribeEvent public static void draw(RenderLevelStageEvent e){
-        if(jets.isEmpty() || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES || OutsiderShaderCompat.shadowPass())return;
+        if(OutsiderShaderCompat.shadowPass())return;
+        if(e.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY){mouths.clear();return;}
+        if(jets.isEmpty() || e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
         Minecraft mc=Minecraft.getInstance();
         if(world!=mc.level){jets.clear();world=null;return;}
         long now=world.getGameTime();
@@ -77,14 +92,15 @@ public final class BlackDragonCombatEffects {
                 }
             }
             // Thin the fading wake, keeping the leading jet and its exact contact point.
-            int count=Math.min(44,7+(int)(jet.a.distanceTo(jet.b)*(age<1.5?.84:age<3?.54:.32)));
+            Vec3 source=nozzle(jet.a);
+            int count=Math.min(44,7+(int)(source.distanceTo(jet.b)*(age<1.5?.84:age<3?.54:.32)));
             float fade=(float)(1-ease(age,.5,4.9));
             if(fade<.04f)continue;
             for(int i=0;i<count;i++){
                 double u=(i+.5)/count;
                 double a=i*2.4+jet.tick*.83+age*.58;
                 double dist=(.18+.58*u)*(.52+age*.36);
-                Vec3 p=jet.a.lerp(jet.b,u).subtract(eye).add(dist*Math.cos(a),.17*age+dist*Math.sin(a),dist*Math.sin(a*.73));
+                Vec3 p=source.lerp(jet.b,u).subtract(eye).add(dist*Math.cos(a),.17*age+dist*Math.sin(a),dist*Math.sin(a*.73));
                 if(p.lengthSqr()<.65 || (age>1.5 && p.lengthSqr()<9))continue;
                 float size=(float)((1.1+u*1.38+age*.14)*(.95+.25*Math.sin(3*a)));
                 ps.pushPose();ps.translate(p.x,p.y,p.z);ps.mulPose(e.getCamera().rotation());
@@ -109,8 +125,12 @@ public final class BlackDragonCombatEffects {
         }
     }
 
-    static void anticipation(LegendaryBlackDragon dragon,Move m,float t,float yaw,BlackDragonCast cast,PoseStack ps,MultiBufferSource out){
+    static void anticipation(LegendaryBlackDragon dragon,Move m,float t,float partial,float yaw,BlackDragonCast cast,PoseStack ps,MultiBufferSource out){
         if(m==Move.REST || t<0 || OutsiderShaderCompat.shadowPass())return;
+        if(m==Move.CROSS && BlackDragonFlight.fire(m,t)>.02f){
+            if(mouths.size()>=16)mouths.removeFirst();
+            mouths.addLast(dragon.getPosition(partial).add(cast.lips));
+        }
         if(m==Move.TAIL && t>=30 && t<59){
             Vec3[] tip=BlackDragonSweep.chain(Vec3.ZERO,yaw,t);
             Vec3[] last=BlackDragonSweep.chain(Vec3.ZERO,yaw,Math.max(30,t-1.2));
@@ -124,6 +144,17 @@ public final class BlackDragonCombatEffects {
         }
         if(m!=Move.BREATH && m!=Move.VOLLEY && m!=Move.HOVER_FIRE && m!=Move.CROSS)return;
         float pulse=(float)pulse(t,4,m.hit-9,m.hit-2,m.hit+2);
+        if(m==Move.VOLLEY || m==Move.HOVER_FIRE){
+            for(int shot=1;shot<=2;shot++){
+                int at=m.hit+19*shot;
+                pulse=Math.max(pulse,(float)pulse(t,at-12,at-4,at-1,at+2));
+            }
+        }else if(m==Move.CROSS){
+            for(int pass=1;pass<=2;pass++){
+                int at=m.hit+BlackDragonFlight.PERIOD*pass;
+                pulse=Math.max(pulse,(float)pulse(t,at-16,at-5,at-1,at+2));
+            }
+        }
         if(pulse<=0)return;
         var mc=Minecraft.getInstance();
         Vec3 mouth=cast.lips;

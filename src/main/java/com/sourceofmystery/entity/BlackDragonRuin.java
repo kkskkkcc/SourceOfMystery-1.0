@@ -3,6 +3,7 @@ package com.sourceofmystery.entity;
 import com.sourceofmystery.cinematic.BlackDragonSweep;
 import com.sourceofmystery.entity.LegendaryBlackDragon.Move;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -19,7 +20,7 @@ final class BlackDragonRuin {
     static final int LIMIT=96;
     private static final int MAX_PENDING=3072;
     private record Offset(int x,int z,int distance2){}
-    private record Column(long key,int y,int depth,int above,int below){}
+    private record Column(long key,int y,int depth,int above,int below,boolean fire,byte priority){}
     private static final Offset[] DISK;
     static {
         var offsets=new ArrayList<Offset>();
@@ -32,7 +33,28 @@ final class BlackDragonRuin {
     private final ArrayDeque<Column> core=new ArrayDeque<>(),rim=new ArrayDeque<>();
     private final Long2ByteOpenHashMap scheduled=new Long2ByteOpenHashMap();
     private final BlockPos.MutableBlockPos cursor=new BlockPos.MutableBlockPos();
-    void clear(){core.clear();rim.clear();scheduled.clear();}
+    // Immediate hits, repeated pulses and queued terrain stamps share one
+    // surface budget for the whole attack. A new move resets it in begin().
+    private static final int SPENT=Integer.MIN_VALUE;
+    private final Long2IntOpenHashMap nextLayer=new Long2IntOpenHashMap();
+    private void cancelPending(){core.clear();rim.clear();scheduled.clear();}
+    void clear(){cancelPending();nextLayer.clear();}
+    boolean surface(ServerLevel level,LegendaryBlackDragon dragon,BlockPos pos,boolean smoke,boolean quiet){
+        return breakLayer(level,dragon,pos,smoke,quiet,false);
+    }
+    boolean flame(ServerLevel level,LegendaryBlackDragon dragon,BlockPos pos,boolean smoke,boolean quiet){
+        return breakLayer(level,dragon,pos,smoke,quiet,true);
+    }
+    private boolean breakLayer(ServerLevel level,LegendaryBlackDragon dragon,BlockPos pos,boolean smoke,boolean quiet,boolean fire){
+        long key=BlockPos.asLong(pos.getX(),0,pos.getZ());
+        boolean first=!nextLayer.containsKey(key);
+        // Rays and queued stamps may arrive in either order. Only the block
+        // immediately below the first hit can become the second flame hit.
+        if(!first && (!fire || nextLayer.get(key)!=pos.getY()))return false;
+        if(!BlackDragonFire.destroy(level,dragon,pos,smoke,quiet))return false;
+        nextLayer.put(key,first && fire?pos.getY()-1:SPENT);
+        return true;
+    }
     boolean pending(){return !core.isEmpty() || !rim.isEmpty();}
     void mark(Vec3 point,Move move){
         int cx=Mth.floor(point.x),cz=Mth.floor(point.z),cy=Mth.floor(point.y);
@@ -46,28 +68,32 @@ final class BlackDragonRuin {
             int hash=Mth.murmurHash3Mixer(x*73428767 ^ z*912931);
             if(!direct && (hash&31)>=(tail?3:o.distance2<=100?16:6)
                     && !((o.x==0 || o.z==0) && (o.distance2==256 || (hash&3)==0)))continue;
-            int depth=direct?(rush?2:tail?2:fire?4:3):1;
+            int depth=fire && direct?2:1;
             long key=BlockPos.asLong(x,0,z);
-            if(scheduled.get(key)>=depth)continue;
+            // A direct strike must still supersede a delayed outer crack,
+            // even when both remove exactly one block.
+            byte priority=(byte)(direct?2:1);
+            if(scheduled.get(key)>=priority)continue;
             if(core.size()+rim.size()>=MAX_PENDING){
                 if(!direct||rim.isEmpty())continue;
-                rim.removeLast();
+                Column evicted=rim.removeLast();
+                scheduled.remove(evicted.key,evicted.priority);
             }
-            scheduled.put(key,(byte)depth);
-            var column=new Column(key,cy,depth,rush?6:2,tail?8:fire?4:5);
+            scheduled.put(key,priority);
+            var column=new Column(key,cy,depth,rush?6:2,tail?8:fire?4:5,fire,priority);
             (direct?core:rim).addLast(column);
         }
     }
     int drain(ServerLevel level,LegendaryBlackDragon dragon){
         if(!pending())return 0;
-        if(!ForgeEventFactory.getMobGriefingEvent(level,dragon)){clear();return 0;}
+        if(!ForgeEventFactory.getMobGriefingEvent(level,dragon)){cancelPending();return 0;}
         int broken=0,examined=0,smoke=0;
         while(pending() && examined++<180){
             var queue=core.isEmpty()?rim:core;
             Column c=queue.getFirst();
             if(broken+c.depth>LIMIT)break;
             queue.removeFirst();
-            if(scheduled.get(c.key)!=c.depth)continue;
+            if(scheduled.get(c.key)!=c.priority)continue;
             int x=BlockPos.getX(c.key),z=BlockPos.getZ(c.key);
             cursor.set(x,c.y,z);
             if(!level.hasChunkAt(cursor))continue;
@@ -82,7 +108,9 @@ final class BlackDragonRuin {
                 }
                 // A protected/vetoed surface also protects the layer beneath it.
                 boolean puff=smoke<3 && left==c.depth && (broken==0 || broken>=smoke*28);
-                if(!BlackDragonFire.destroy(level,dragon,cursor.immutable(),puff,true))break;
+                boolean removed=c.fire?flame(level,dragon,cursor.immutable(),puff,true)
+                        :surface(level,dragon,cursor.immutable(),puff,true);
+                if(!removed)break;
                 if(puff)smoke++;
                 broken++;left--;
             }

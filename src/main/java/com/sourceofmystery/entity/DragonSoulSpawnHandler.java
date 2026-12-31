@@ -101,6 +101,7 @@ public final class DragonSoulSpawnHandler {
         if (boss==null) return;
         boss.moveTo(s.landing.x,s.landing.y,s.landing.z,s.yaw,0);
         boss.setYBodyRot(s.yaw);
+        boss.setYHeadRot(s.yaw);
         boss.finalizeSpawn(l,l.getCurrentDifficultyAt(boss.blockPosition()),MobSpawnType.EVENT,null,null);
         if (l.addFreshEntity(boss)) { s.viewers.clear(); s.tick=-1; s.setDirty(); }
     }

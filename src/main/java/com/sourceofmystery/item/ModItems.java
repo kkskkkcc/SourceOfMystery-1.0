@@ -30,6 +30,9 @@ public class ModItems {
     public static final RegistryObject<Item> MYSTERY_INGOT = ITEMS.register("mystery_ingot",
             () -> new Item(new Item.Properties().rarity(Rarity.EPIC).stacksTo(64)));
 
+    public static final RegistryObject<Item> CHAOS_CORE = ITEMS.register("chaos_core",
+            ChaosCoreItem::new);
+
     // 天道碎片
     public static final RegistryObject<Item> HEAVENLY_DAO_FRAGMENT = ITEMS.register("heavenly_dao_fragment",
             () -> new Item(new Item.Properties().rarity(Rarity.RARE).stacksTo(16)));

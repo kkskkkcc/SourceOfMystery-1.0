@@ -18,6 +18,9 @@ public final class ModLootModifiers {
     public static final RegistryObject<Codec<AddItemModifier>> ADD_ITEM =
             SERIALIZERS.register("add_item", AddItemModifier.CODEC);
 
+    public static final RegistryObject<Codec<EndShipCoreModifier>> END_SHIP_CORE =
+            SERIALIZERS.register("end_ship_core", EndShipCoreModifier.CODEC);
+
     private ModLootModifiers() {
     }
 }

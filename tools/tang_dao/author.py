@@ -1,6 +1,6 @@
 """Author the first-person Tang Dao clips and write first_person/tang_dao.json.
 
-python tools/tang_dao/author.py
+python tools/tang_dao/author.py path/to/delta-heishang-0.1.5-forge-1.20.1.jar
 Keys are written in view terms for a right-handed player: where the main fist is, where the
 tip points, and which way the edge faces. Forearm vectors guide the shoulder-to-fist
 direction in view space through the reach, the cut, and recovery.
@@ -200,6 +200,10 @@ def bake(clip):
 def main():
     data = {'version': 1, 'rig': RIG, 'combo': ['diagonal', 'rising', 'overhead'],
             'clips': {name: bake(clip) for name, clip in clips().items()}}
+    if len(sys.argv) != 2:
+        raise SystemExit('Pass the supplied 0.1.5 motion JAR to rebuild the actions.')
+    from heishang_motion import retarget
+    data = retarget(data, sys.argv[1])
     # One JSON row per baked frame, for inspecting individual poses in a diff.
     text = json.dumps(data, indent=1, ensure_ascii=False)
     text = re.sub(r'(?m)^( +)\[\n((?: +[-.\d]+,?\n){27}) +\]',

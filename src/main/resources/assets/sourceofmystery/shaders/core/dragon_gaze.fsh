@@ -42,11 +42,14 @@ float arc(float u,float a,float b,float c,float d){
     return a*v*v*v+3.*b*u*v*v+3.*c*u*u*v+d*u*u*u;
 }
 void main(){
-    float t=max(0.,Lens.x);
-    float kick=exp(-t*6.8)*step(0.,Lens.x);
+    float rawT=Lens.x;
+    float t=max(0.,rawT);
+    float pre=clamp(1.+rawT*.5,0.,1.);
+    float beat=exp(-abs(pre-.38)*14.)*.55+exp(-abs(pre-.78)*16.)*.95;
+    float kick=exp(-t*6.8)*step(0.,rawT);
     float advance=smoothstep(.13,1.56,t);
     vec2 frame=screen*vec2(max(836.,408.*Lens.y),-max(836./Lens.y,408.));
-    frame+=kick*Lens.z*vec2(5.3*sin(t*77.),4.8*cos(t*61.));
+    frame+=(kick+.28*beat)*Lens.z*vec2(5.3*sin((t+pre)*77.),4.8*cos((t+pre)*61.));
     vec2 raw=vec2(836.,470.)+frame/(.963+.105*advance+.038*kick);
     float side=sign(raw.x-836.);
     vec2 p=vec2(836.-abs(raw.x-836.),raw.y);
@@ -62,7 +65,7 @@ void main(){
     float a=mix(crease,top,lift),b=mix(crease,bottom,lower);
     float gap=min(p.y-a,b-p.y);
     float gate=smoothstep(0.,.12,u)*(1.-smoothstep(.91,1.,u));
-    float wake=smoothstep(-.045,.104,Lens.x);
+    float wake=smoothstep(-.065,.104,rawT);
     float distanceToRim=min(abs(p.y-a),abs(p.y-b));
     // Roll the two lids in opposite directions. The scales above the brow follow with less travel.
     float away=exp(-distanceToRim*.009);
@@ -70,9 +73,14 @@ void main(){
     vec2 lid=p+vec2(-.17*offset,offset)*away;
     vec3 skin=portrait(lid,side);
     float heat=exp(-distanceToRim*.084)*gate;
+    float slitEmber=exp(-abs(p.y-crease)*.088)*gate;
     float flare=1.36*kick+.13*sin(t*11.)*exp(-t);
+    float preGlow=smoothstep(.02,.18,pre)*(1.-smoothstep(0.,.14,t));
+    vec3 preSkin=skin*(.05+.13*pre+.24*beat);
+    preSkin+=vec3(.68,.025,.018)*slitEmber*(.14+.38*pre+.72*beat);
     skin*=wake*(.36+.64*lift+.44*flare)+.001;
     skin+=vec3(.54,.018,.004)*heat*wake;
+    skin=mix(skin,max(skin,preSkin),preGlow);
     // The iris stays behind the lids. Contract the slit on the convex cornea,
     // then settle the gaze toward the midline independently of the surrounding skin.
     vec2 center=vec2(side<0.?458.:442.,486.);
@@ -94,11 +102,13 @@ void main(){
     float opening=smoothstep(-1.2,1.2,gap)*smoothstep(.0,.05,lift)*gate;
     vec3 c=mix(skin,fire*wake,opening);
     vec2 v=frame/836.;
-    float cloud=mist(v*vec2(5.,10.)-vec2(side*.54,1.13)*t);
+    float driftTime=t+pre*1.6;
+    float cloud=mist(v*vec2(5.,10.)-vec2(side*.54,1.13)*driftTime);
     float halo=exp(-sq((p.x-428.)/345.)-sq((p.y-481.)/128.));
     float beam=exp(-abs(p.y-484.)*.093);
-    c+=vec3(1.,.044,.003)*halo*wake*(cloud*cloud*.26+kick*(.48+beam*.96));
-    c+=vec3(1.8,.32,.065)*wake*(flecks(v,t,1.)+flecks(v+2.,t,1.9))*halo;
+    float emberAura=max(wake,preGlow*(.22+.38*pre+.65*beat));
+    c+=vec3(1.,.044,.003)*halo*emberAura*(cloud*cloud*.28+(kick+.42*beat*preGlow)*(.48+beam*.96));
+    c+=vec3(1.8,.32,.065)*emberAura*(flecks(v,driftTime,1.)+flecks(v+2.,driftTime,1.9))*halo;
     c*=1.-smoothstep(1.27,1.50,t);
     c*=1.-smoothstep(.88,1.,abs(screen.x));
     fragColor=vec4(c,1.);

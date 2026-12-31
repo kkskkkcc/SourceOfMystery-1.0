@@ -20,6 +20,11 @@ mixin {
     config 'sourceofmystery.mixins.json'
 }
 sourceSets {
+    // This verifier runs outside the game and is never included in the mod.
+    linkageCheck {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.compileClasspath
+    }
     gameTest {
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
@@ -171,8 +176,14 @@ reobf { shaderCheckJar {} }
 tasks.named('shaderCheckJar').configure { finalizedBy('reobfShaderCheckJar') }
 
 // Publish only a verified runtime jar. Do not expose the half-written archive to launchers.
+def verifyForgeLinks = tasks.register('verifyForgeLinks', JavaExec) {
+    dependsOn 'reobfJar', 'linkageCheckClasses'
+    classpath = sourceSets.linkageCheck.runtimeClasspath
+    mainClass = 'VerifyModLinks'
+    args layout.buildDirectory.file('reobfJar/output.jar').get().asFile.absolutePath
+}
 def runtimeJar = tasks.register('publishForgeJar') {
-    dependsOn 'reobfJar'
+    dependsOn verifyForgeLinks
     def target = layout.buildDirectory.file("libs/${base.archivesName.get()}-${project.version}.jar")
     def runtime = layout.buildDirectory.file('reobfJar/output.jar')
     inputs.file(runtime)

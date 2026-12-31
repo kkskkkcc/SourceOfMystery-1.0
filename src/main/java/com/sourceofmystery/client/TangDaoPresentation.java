@@ -79,6 +79,9 @@ public final class TangDaoPresentation {
     private static int comboStage;
     private static int idleTicks;
     private static boolean drawn;
+    private static boolean alternateInspect;
+    private static TangDaoClips.Clip sheathTrack;
+    private static final float[] sheathScratch = new float[TangDaoClips.WIDTH];
     private static boolean buffered;
     private static final float[] scratch = new float[TangDaoClips.WIDTH];
     private static EntityModelSet armModels;
@@ -178,7 +181,8 @@ public final class TangDaoPresentation {
         if (clip != null) {
             clipTick++;
             if (clip.attack() && clipTick == clip.impact) hit(client);
-            boolean chainWindow = clip.attack() && clipTick >= clip.chain || clip.name.equals("inspect");
+            boolean chainWindow = clip.attack() && clipTick >= clip.chain || clip.name.equals("inspect") || clip.name.equals("inspect_turn")
+                    || (clip.name.equals("equip") || clip.name.equals("sheathe")) && sheathTrack != null && clipTick >= 5;
             if (buffered && chainWindow && startQueuedAttack(player)) return;
             if (clipTick < clip.duration()) return;
             if (clip.name.equals("sheathe") || clip.name.equals("equip")) drawn = false;
@@ -193,7 +197,8 @@ public final class TangDaoPresentation {
         if (!drawn) return;
         if (++idleTicks > COMBO_RESET_TICKS) comboStage = 0;
         if (inspect && client.screen == null && idleTicks < IDLE_TICKS) {
-            start("inspect", null);
+            start(alternateInspect && TangDaoClips.clip("inspect_turn") != null ? "inspect_turn" : "inspect", null);
+            alternateInspect = !alternateInspect;
         } else if (idleTicks >= IDLE_TICKS) {
             start("sheathe", null);
         }
@@ -212,6 +217,8 @@ public final class TangDaoPresentation {
     private static boolean startQueuedAttack(AbstractClientPlayer player) {
         var order = TangDaoClips.combo();
         String name = drawn ? order.get(comboStage % order.size()) : "draw";
+        if (clip != null && clip.name.equals("draw") && name.equals("rising")
+                && TangDaoClips.clip("return_cut") != null) name = "return_cut";
         if (player.getAttackStrengthScale(TangDaoClips.clip(name).impact) < 1) return false;
 
         float[] from = clip == null ? null : clip.sample(clipTick, clipStart, new float[TangDaoClips.WIDTH]);
@@ -224,6 +231,7 @@ public final class TangDaoPresentation {
     private static void start(String name, float[] from) {
         thirdBlendFrom = from == null || clip == null ? 0 : thirdBlend(clipTick);
         clip = TangDaoClips.clip(name);
+        sheathTrack = TangDaoClips.clip(name + "_sheath");
         clipStart = from;
         clipTick = 0;
         idleTicks = 0;
@@ -246,6 +254,8 @@ public final class TangDaoPresentation {
         clip = null;
         clipStart = null;
         drawn = false;
+        alternateInspect = false;
+        sheathTrack = null;
         buffered = false;
         comboStage = 0;
         idleTicks = 0;
@@ -288,7 +298,7 @@ public final class TangDaoPresentation {
 
         var knife = new TangDaoRig.Prop();
         TangDaoRig.knife(v, rig, knife);
-        TangDaoRig.Prop scabbard = scabbardAt(v, side, knife, rig, owns(player) ? clip : null);
+        TangDaoRig.Prop scabbard = scabbardAt(v, side, knife, rig, owns(player) ? clip : null, clipTick + partial);
         boolean toBlade = owns(player) && clip != null && clip.reachBlade;
         Vector3f target = toBlade ? knife.along(v[TangDaoRig.ALONG], new Vector3f())
                 : scabbard != null ? scabbard.along(v[TangDaoRig.ALONG], new Vector3f()) : null;
@@ -297,6 +307,18 @@ public final class TangDaoPresentation {
         TangDaoRig.mainArm(v, side, mainArm);
         TangDaoRig.offArm(v, -side, target, freeArm);
 
+        // Match the vanilla empty hand's roll as well as its position at the
+        // renderer hand-off. The sword's own roll no longer drags a released fist.
+        float rest = 0;
+        if (owns(player) && sheathTrack != null && clip != null) {
+            float frame = clipTick + partial;
+            if (clip.name.equals("equip") || clip.name.equals("sheathe")) {
+                rest = ease(1 - (clip.duration() - frame) / (clip.name.equals("equip") ? 14 : 9));
+            } else if (clip.name.equals("draw") && clipStart == null) {
+                rest = 1 - ease(frame / 2);
+            }
+        }
+        if (rest > 0) matchRestHand(player, mainArm, side, rest);
         PoseStack poses = event.getPoseStack();
         MultiBufferSource buffers = event.getMultiBufferSource();
         int light = event.getPackedLight();
@@ -317,7 +339,11 @@ public final class TangDaoPresentation {
         float equipDrop = seatingOnEquip ? 0 : EQUIP_DROP * event.getEquipProgress();
         poses.translate(0, breath - equipDrop, 0);
         PlayerModel<AbstractClientPlayer> model = arms(client, player);
-        if (!vanillaRest) renderArm(player, model, mainSide, mainArm, poses, buffers, light);
+        if (!vanillaRest) {
+            poses.translate(0, -rest * breath, 0);
+            renderArm(player, model, mainSide, mainArm, poses, buffers, light);
+            poses.translate(0, rest * breath, 0);
+        }
         renderArm(player, model, mainSide.getOpposite(), freeArm, poses, buffers, light);
         if (scabbard != null) renderProp(player, event.getItemStack(), scabbard, rig.bladeScale(), poses, buffers, light, true, true);
         renderProp(player, event.getItemStack(), knife, rig.bladeScale(), poses, buffers, light, false, true);
@@ -325,6 +351,32 @@ public final class TangDaoPresentation {
             renderTrail(event.getItemStack(), clipTick + partial, side, rig, poses, buffers, null);
         }
         poses.popPose();
+    }
+
+    // Reproduce ItemInHandRenderer's bare hand transform. PlayerRenderer resets
+    // pitch after setupAnim but preserves the guard pose's yaw and roll.
+    private static void matchRestHand(AbstractClientPlayer player, TangDaoRig.Arm arm, int side, float weight) {
+        float y = ("slim".equals(player.getModelName()) ? 2.5f : 2f) / 16f;
+        var shoulder = new Vector3f(-side * .3125f, y, 0);
+        var home = new Quaternionf().rotationY(side * 45 * Mth.DEG_TO_RAD);
+        var pivot = home.transform(new Vector3f(-side, 3.6f, 3.5f)).add(.64f * side, -.6f, -.72f);
+        home.rotateZ(side * 120 * Mth.DEG_TO_RAD).rotateX(200 * Mth.DEG_TO_RAD)
+                .rotateY(-side * 135 * Mth.DEG_TO_RAD);
+        pivot.add(home.transform(new Vector3f(5.6f * side, 0, 0).add(shoulder)));
+        if (canPoseHeldWeapon(player)) {
+            var blade = guardAxis(side);
+            var rear = new Vector3f(side * .3125f, y, 0).fma(GRIP_SPACING, blade);
+            var lead = thirdPersonHold(side, shoulder, rear, blade).lead;
+            var angles = armAngles(shoulder, lead, side * .23f);
+            home.rotateZ(angles.z).rotateY(angles.y);
+        }
+        var local = new Vector3f(-side / 16f, TangDaoRig.FIST, 0);
+        var fist = arm.rotation.transform(new Vector3f(local)).add(arm.pivot);
+        // Offset from the authored sheathed hand, retaining the wrist trajectory.
+        var offset = home.transform(new Vector3f(local)).add(pivot).sub(side * .6938f, -.5378f, -1.0362f);
+        fist.fma(weight, offset);
+        arm.rotation.set(new Quaternionf().setFromNormalized(arm.rotation).slerp(home, weight));
+        arm.pivot.set(fist).sub(arm.rotation.transform(local));
     }
 
     /** Arc behind the edge, from just before the impact to the current blade. */
@@ -378,7 +430,17 @@ public final class TangDaoPresentation {
     }
 
     private static TangDaoRig.Prop scabbardAt(float[] v, int side, TangDaoRig.Prop knife, TangDaoClips.Rig rig,
-                                              TangDaoClips.Clip action) {
+                                              TangDaoClips.Clip action, float frame) {
+        if (action != null && sheathTrack != null) {
+            // The captured sheath has its own joint, independent of the swinging blade.
+            float[] channel = sheathTrack.sample(frame, null, sheathScratch);
+            if (channel[TangDaoRig.DROP] > .5f) return null;
+            if (side < 0) TangDaoRig.mirror(channel);
+            var prop = new TangDaoRig.Prop();
+            TangDaoRig.knife(channel, rig, prop);
+            prop.origin.set(prop.along(rig.bladeScale() * rig.mouth(), new Vector3f()));
+            return prop;
+        }
         if (!TangDaoRig.scabbardShown(v)) return null;
         TangDaoRig.Prop anchor = action != null && action.anchor >= 0 ? knifeAt(action.anchor, side, rig) : knife;
         var scabbard = new TangDaoRig.Prop();
@@ -415,12 +477,36 @@ public final class TangDaoPresentation {
         return model;
     }
 
+    // Some captured reaches are longer than a vanilla arm. Extend only toward
+    // the shoulder, around the fixed fist, until the upper cap clears the view.
+    private static void extendSleeve(PoseStack poses, TangDaoRig.Arm arm, int side, float weight) {
+        Vector3f axis = arm.rotation.getColumn(1, new Vector3f());
+        Vector3f hand = arm.rotation.transform(new Vector3f(-side / 16f, TangDaoRig.FIST, 0)).add(arm.pivot);
+        float length = 2.5f;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            float dx = -sign * axis.x - 1.6f * axis.z;
+            float dy = -sign * axis.y - .72f * axis.z;
+            if (dx > .001f) length = Math.min(length, (.36f - sign * hand.x - 1.6f * hand.z) / dx);
+            if (dy > .001f) length = Math.min(length, (.26f - sign * hand.y - .72f * hand.z) / dy);
+        }
+        if (length > .625f) {
+            poses.translate(0, TangDaoRig.FIST, 0);
+            poses.scale(1, Mth.lerp(weight, 1, length / .625f), 1);
+            poses.translate(0, -TangDaoRig.FIST, 0);
+        }
+    }
+
     private static void renderArm(AbstractClientPlayer player, PlayerModel<?> model, HumanoidArm side,
                                   TangDaoRig.Arm arm, PoseStack poses, MultiBufferSource buffers, int light) {
         boolean right = side == HumanoidArm.RIGHT;
         poses.pushPose();
         poses.translate(arm.pivot.x, arm.pivot.y, arm.pivot.z);
         poses.mulPose(new Quaternionf().setFromNormalized(arm.rotation));
+        if (clip != null && sheathTrack != null) {
+            float frame = clipTick + Minecraft.getInstance().getFrameTime();
+            float w = ease((clip.duration() - frame) / 3) * (clipStart == null ? ease(frame / 2) : 1);
+            extendSleeve(poses, arm, right ? 1 : -1, w);
+        }
         var skin = player.getSkinTextureLocation();
         (right ? model.rightArm : model.leftArm).render(poses,
                 buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
@@ -517,7 +603,7 @@ public final class TangDaoPresentation {
         if (side < 0) TangDaoRig.mirror(channels);
         TangDaoRig.Prop knife = new TangDaoRig.Prop();
         TangDaoRig.knife(channels, rig, knife);
-        TangDaoRig.Prop sheath = scabbardAt(channels, side, knife, rig, clip);
+        TangDaoRig.Prop sheath = scabbardAt(channels, side, knife, rig, clip, frame);
         if (sheath != null) {
             hip = thirdPersonProp(sheath, hip, rig, weight * (1 - ease(channels[TangDaoRig.DROP])));
         }
@@ -580,6 +666,10 @@ public final class TangDaoPresentation {
         Vector3f mainShoulder = shoulder(right ? model.rightArm : model.leftArm);
         Vector3f rearShoulder = shoulder(right ? model.leftArm : model.rightArm).fma(GRIP_SPACING, blade);
 
+        return thirdPersonHold(sign, mainShoulder, rearShoulder, blade);
+    }
+
+    private static Hold thirdPersonHold(float sign, Vector3f mainShoulder, Vector3f rearShoulder, Vector3f blade) {
         // Intersect the two arm-reach spheres after offsetting the rear shoulder by the grip spacing.
         Vector3f span = new Vector3f(rearShoulder).sub(mainShoulder);
         float spanLength = span.length();
@@ -598,14 +688,18 @@ public final class TangDaoPresentation {
     }
 
     private static void aimArm(ModelPart arm, Vector3f palm, float roll) {
-        Vector3f axis = new Vector3f(palm).sub(shoulder(arm)).normalize();
-        float pitch = (float)Math.asin(Mth.clamp(axis.z, -1, 1));
-        float tilt = (float)Math.atan2(-axis.x, axis.y);
-        Vector3f angles = new Quaternionf().rotationZ(tilt).rotateX(pitch).rotateY(roll)
-                .getEulerAnglesZYX(new Vector3f());
+        Vector3f angles = armAngles(shoulder(arm), palm, roll);
         arm.xRot = angles.x;
         arm.yRot = angles.y;
         arm.zRot = angles.z;
+    }
+
+    private static Vector3f armAngles(Vector3f shoulder, Vector3f palm, float roll) {
+        Vector3f axis = new Vector3f(palm).sub(shoulder).normalize();
+        float pitch = (float)Math.asin(Mth.clamp(axis.z, -1, 1));
+        float tilt = (float)Math.atan2(-axis.x, axis.y);
+        return new Quaternionf().rotationZ(tilt).rotateX(pitch).rotateY(roll)
+                .getEulerAnglesZYX(new Vector3f());
     }
 
     private static Quaternionf facingRotation(Vector3f axis, float roll) {

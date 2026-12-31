@@ -68,7 +68,7 @@ final class BlackDragonFire {
             }
         }
         // Resolve after all rays stop, so overlapping rays never tunnel through the contact surface.
-        if(grief)for(BlockPos pos:contacts)destroy(l,dragon,pos,true);
+        if(grief)for(BlockPos pos:contacts)dragon.ruin.flame(l,dragon,pos,true,false);
     }
 
     private static boolean clearBlast(ServerLevel level,Vec3 hit,Vec3 mouth,Player player){
@@ -82,9 +82,6 @@ final class BlackDragonFire {
             if(!level.hasChunkAt(pos) || level.getBlockState(pos).isSolidRender(level,pos))return false;
         }
         return true;
-    }
-    private static boolean destroy(ServerLevel level,LegendaryBlackDragon dragon,BlockPos pos,boolean smoke){
-        return destroy(level,dragon,pos,smoke,false);
     }
     static boolean destroy(ServerLevel level,LegendaryBlackDragon dragon,BlockPos pos,boolean smoke,boolean quiet){
         if(level.isOutsideBuildHeight(pos)||!level.hasChunkAt(pos))return false;
@@ -107,7 +104,7 @@ final class BlackDragonFire {
                 BlockPos at=top.below(depth);
                 if(level.isOutsideBuildHeight(at))break;
                 if(level.getBlockState(at).isAir())continue;
-                destroy(level,dragon,at,i==0);
+                dragon.ruin.surface(level,dragon,at,i==0,false);
                 break;
             }
         }
@@ -152,13 +149,13 @@ final class BlackDragonFire {
                 pos.set(point.x,point.y+dy,point.z);
                 BlockState state=level.getBlockState(pos);
                 if(state.isAir() || state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock)continue;
-                if(destroy(level,dragon,pos.immutable(),broken<3))broken++;
+                if(dragon.ruin.surface(level,dragon,pos.immutable(),broken<3,false))broken++;
                 break;
             }
         }
     }
 
-    // The current pulse stops at first contact. The next pulse can advance through a newly opened hole.
+    // A beam can sweep to fresh columns but cannot drill down through repeated pulses.
     static Vec3 beamStop(ServerLevel level,LegendaryBlackDragon dragon,Vec3 start,Vec3 dir,boolean burn){
         BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
         Vec3 end=start;
@@ -173,7 +170,7 @@ final class BlackDragonFire {
                 net.minecraft.world.level.ClipContext.Block.COLLIDER,
                 net.minecraft.world.level.ClipContext.Fluid.NONE,dragon));
         if(burn && hit.getType()==HitResult.Type.BLOCK && ForgeEventFactory.getMobGriefingEvent(level,dragon))
-            destroy(level,dragon,hit.getBlockPos(),true);
+            dragon.ruin.surface(level,dragon,hit.getBlockPos(),true,false);
         return hit.getLocation();
     }
     private static void send(ServerLevel l,Vec3 from,Vec3 to,boolean hit) {

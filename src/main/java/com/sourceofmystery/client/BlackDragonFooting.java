@@ -106,8 +106,18 @@ final class BlackDragonFooting {
         if(weight<1)q=m.getUnnormalizedRotation(blend).slerp(q,weight);
         m.translation(tmp).rotate(q).translate(-x,-y,-z);
     }
+    // A diagonal pair holds the ground as the other steps around it. During
+    // stance, counter-rotate the footprint at the rate the body is turning.
+    private float angle,lift;
+    private void pivotStep(float clock,float turn,float diagonal){
+        float phase=clock/13f+(diagonal<0?.5f:0);
+        phase-=(float)Math.floor(phase);
+        float u=Math.max(0,(phase-.54f)/.46f);
+        angle=.77f*turn*(phase-.27f-u*u*(3-2*u));
+        lift=.63f*Math.abs(turn)*16*u*u*(1-u)*(1-u);
+    }
     void apply(String name,Matrix4f m,float x,float y,float z,float side,float terrain,float knee,
-               BlackDragonRake motion,float w,float step,float slam){
+               BlackDragonRake motion,float w,float step,float slam,float stomp,float turn,float clock){
         boolean strike=side>0 && motion!=null;
         switch(name){
             case "arm.L","arm.R" -> {
@@ -116,12 +126,16 @@ final class BlackDragonFooting {
                 float curl=strike?motion.curl():0;
                 float targetX=strike?motion.wristX():6.52f+.22f*side-.89f*step*side;
                 float targetY=strike?motion.wristY():side*4.02f;
+                pivotStep(clock,strike?0:turn,side);
+                float dx=targetX;
+                targetX-=angle*targetY;
+                targetY+=angle*dx;
                 float floor=terrain*(1-lift);
-                float height=strike?motion.wristZ()-2.16f:3.38f*slam+Math.max(0,step*side)*.45f;
+                float height=strike?motion.wristZ()-2.16f:3.38f*slam+Math.max(0,step*side)*.45f+this.lift;
                 // In front of the brisket the forepaw can cross inward, never through it.
                 targetY=side*Math.max(side*targetY,Math.min(3.02f,1.02f+1.7f*(7.36f-targetX)));
                 desired.rotationXYZ(-.27f*curl,-.49f+.41f*curl+.42f*slam,
-                        strike?-.17f*motion.mix()+.55f*motion.twist():0);
+                        strike?-.17f*motion.mix()+.55f*motion.twist():angle);
                 digit.rotationY(strike?.40f*curl-.13f*motion.reach():0);
                 tip.set(desired);
                 for(int i=0;i<2;i++){
@@ -136,15 +150,16 @@ final class BlackDragonFooting {
             case "thigh.L","thigh.R" -> {
                 m.transformPosition(x,y,z,root);
                 Chain leg=side>0?leftLeg:rightLeg;
-                tip.rotationY(-.50f*knee-(motion==null?0:.13f*side*motion.twist()));
+                pivotStep(clock,turn,-side);
+                tip.rotationZ(angle).rotateY(-.50f*knee-(motion==null?0:.13f*side*motion.twist()));
                 tip.transform(tmp.set(leg.tip));
-                end.set((side>0?-.218f:-.6064f)+.77f*step*side,side*3.712f,(side>0?.335f:.456f)+terrain+.42f*Math.max(0,-step*side)).sub(tmp);
+                end.set((side>0?-.218f:-.6064f)+.77f*step*side-angle*side*3.712f,side*3.712f,(side>0?.335f:.456f)+terrain+lift+.42f*Math.max(0,-step*side)+(side>0?1.36f*stomp:0)).sub(tmp);
                 solve(leg,side);
                 place(m,upper,x,y,z,w);
             }
             case "shin.L","shin.R" -> place(m,lower,x,y,z,w);
             case "hock.L","hock.R" -> place(m,tip,x,y,z,w);
-            case "foot.L","foot.R" -> place(m,tip.identity(),x,y,z,w);
+            case "foot.L","foot.R" -> place(m,tip.rotationZ(angle),x,y,z,w);
         }
     }
 }

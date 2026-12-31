@@ -80,16 +80,21 @@ public class BlackDragonGameTests {
             level.setBlockAndUpdate(wall.below(),Blocks.END_STONE.defaultBlockState());
             BlackDragonFire.beamStop(level,dragon,dragon.position(),new Vec3(0,-1,0),true);
             h.assertTrue(level.isEmptyBlock(wall)&&level.getBlockState(wall.below()).is(Blocks.END_STONE),"beam must break first surface only");
+            BlackDragonFire.beamStop(level,dragon,dragon.position(),new Vec3(0,-1,0),true);
+            h.assertTrue(level.getBlockState(wall.below()).is(Blocks.END_STONE),"repeated beam drilled through surface");
             // Test a known surface of each strike without relying on any player in the test world.
             for(var m:new LegendaryBlackDragon.Move[]{LegendaryBlackDragon.Move.ROAR,LegendaryBlackDragon.Move.SLAM,
                     LegendaryBlackDragon.Move.BITE,LegendaryBlackDragon.Move.DOUBLE_BITE,LegendaryBlackDragon.Move.SWOOP,
                     LegendaryBlackDragon.Move.TALONS,LegendaryBlackDragon.Move.SKY_BITE,LegendaryBlackDragon.Move.SKY_TAIL}){
+                dragon.ruin.clear();
                 double distance=switch(m){case ROAR -> 3;case SLAM -> 4;case BITE,DOUBLE_BITE -> 13;default -> 0;};
                 float angle=switch(m){case SLAM -> -49.5f;case BITE,DOUBLE_BITE -> -12.5f;default -> 0;};
                 var spot=Vec3.atCenterOf(wall).subtract(LegendaryBlackDragon.forward(angle).scale(distance));
                 level.setBlockAndUpdate(wall,Blocks.OBSIDIAN.defaultBlockState());
                 BlackDragonFire.impact(level,dragon,m,spot,0);
                 h.assertTrue(level.isEmptyBlock(wall),"no impact from "+m);
+                BlackDragonFire.impact(level,dragon,m,spot,0);
+                h.assertTrue(level.getBlockState(wall.below()).is(Blocks.END_STONE),"overlapping impact "+m);
             }
             var claw=LegendaryBlackDragon.Move.CLAW;
             for(int t=12;t<=42;t++)h.assertTrue(claw.windup(t)==1 && claw.weight(t)==0 && !claw.meleeConnects(t),"claw must hold");
@@ -101,6 +106,7 @@ public class BlackDragonGameTests {
             }
             var origin=Vec3.atCenterOf(wall);
             for(var b:new net.minecraft.world.level.block.Block[]{Blocks.BEDROCK,Blocks.END_GATEWAY,Blocks.END_PORTAL,Blocks.OBSIDIAN}){
+                dragon.ruin.clear();
                 level.setBlockAndUpdate(wall,b.defaultBlockState());
                 BlackDragonFire.scratch(level,dragon,origin,0,false);
                 h.assertTrue(b==Blocks.OBSIDIAN?level.isEmptyBlock(wall):level.getBlockState(wall).is(b),"claw protection "+b);
@@ -117,6 +123,54 @@ public class BlackDragonGameTests {
             h.assertTrue(level.isEmptyBlock(wall),"tail must break a block on the swing path");
         }finally{rule.set(old,level.getServer());}
         level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
+        h.succeed();
+    }
+
+    @GameTest(template="outsider_test",timeoutTicks=100)
+    public static void oneLayer(GameTestHelper h){
+        var level=h.getLevel();
+        var dragon=ModEntities.BLACK_DRAGON.get().create(level);
+        var floor=h.absolutePos(new BlockPos(4,0,4)).atY(level.getMaxBuildHeight()-25);
+        var rule=level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        boolean old=rule.get();
+        try{
+            rule.set(true,level.getServer());
+            dragon.setPos(Vec3.atCenterOf(floor.above(4)));
+            for(var move:Move.values()){
+                if(move==Move.REST)continue;
+                dragon.ruin.clear();
+                for(int i=0;i<5;i++)level.setBlock(floor.below(i),Blocks.OBSIDIAN.defaultBlockState(),2);
+                var point=Vec3.atCenterOf(floor);
+                boolean flame=move==Move.BREATH || move==Move.CROSS || move==Move.HOVER_FIRE || move==Move.VOLLEY;
+                for(int n=0;n<3;n++){
+                    if(move==Move.ECLIPSE)BlackDragonFire.beamStop(level,dragon,dragon.position(),new Vec3(0,-1,0),true);
+                    else if(move.claw())BlackDragonFire.scratch(level,dragon,point,0,n==1);
+                    else if(flame || move==Move.TAIL || move==Move.RUSH)dragon.ruin.mark(point,move);
+                    else{
+                        double dist=switch(move){case ROAR -> 3;case SLAM -> 4;case BITE,DOUBLE_BITE -> 13;default -> 0;};
+                        float yaw=switch(move){case SLAM -> -49.5f;case BITE,DOUBLE_BITE -> -12.5f;default -> 0;};
+                        BlackDragonFire.impact(level,dragon,move,point.subtract(LegendaryBlackDragon.forward(yaw).scale(dist)),0);
+                    }
+                    while(dragon.ruin.pending())dragon.ruin.drain(level,dragon);
+                }
+                if(flame){
+                    h.assertTrue(!dragon.ruin.flame(level,dragon,floor.below(2),false,true),"ray after burst "+move);
+                    dragon.ruin.clear();
+                    for(int j=0;j<5;j++)level.setBlock(floor.below(j),Blocks.OBSIDIAN.defaultBlockState(),2);
+                    h.assertTrue(dragon.ruin.flame(level,dragon,floor,false,true),"initial jet "+move);
+                    dragon.ruin.mark(point,move);
+                    while(dragon.ruin.pending())dragon.ruin.drain(level,dragon);
+                    h.assertTrue(!dragon.ruin.flame(level,dragon,floor.below(2),false,true),"continued jet "+move);
+                    dragon.ruin.mark(point.add(0,-2,0),move);
+                    while(dragon.ruin.pending())dragon.ruin.drain(level,dragon);
+                }
+                h.assertTrue(level.isEmptyBlock(floor),"no surface hit "+move);
+                for(int i=1;i<5;i++)h.assertTrue(level.isEmptyBlock(floor.below(i))==(flame && i<2),"wrong depth "+move+" layer "+i);
+            }
+        }finally{
+            rule.set(old,level.getServer());
+            for(int i=0;i<5;i++)level.setBlock(floor.below(i),Blocks.AIR.defaultBlockState(),2);
+        }
         h.succeed();
     }
 
@@ -163,7 +217,7 @@ public class BlackDragonGameTests {
             }
             System.out.println("WIDE_TEST blocks="+total+" at="+center+" core="+level.getBlockState(center.below(3))
                     +" edge="+level.getBlockState(center.east(16))+" beyond="+level.getBlockState(center.east(17)));
-            h.assertTrue(total>=300 && level.isEmptyBlock(center.below(3)),"crater depth "+total);
+            h.assertTrue(total>=150 && level.isEmptyBlock(center.below()) && level.getBlockState(center.below(2)).is(Blocks.OBSIDIAN),"crater depth "+total);
             h.assertTrue(level.isEmptyBlock(center.east(16)),"16 block edge intact");
             h.assertTrue(!level.isEmptyBlock(center.east(17)),"17 block marker destroyed");
             h.assertTrue(level.getBlockState(center.west()).is(Blocks.BEDROCK)
@@ -209,6 +263,63 @@ public class BlackDragonGameTests {
 
     @GameTest(template="outsider_test",timeoutTicks=80)
     public static void attackWindows(GameTestHelper h){
+        var turn=new com.sourceofmystery.cinematic.BlackDragonTurn();
+        turn.record(179);
+        turn.record(-177);
+        h.assertTrue(turn.steer(1)>0 && turn.steer(1)<.5f && turn.tail(17,1)==0,"turn wrap or tip response");
+        for(int i=1;i<=20;i++)turn.record(-177+4*i);
+        h.assertTrue(turn.tail(17,1)>.04f && turn.hips(1)>.1f,"turn did not reach hips and tail");
+        for(int i=1;i<=5;i++)turn.record(-97-4*i);
+        h.assertTrue(turn.steer(1)<0 && turn.tail(17,1)>0,"tail reversed with head");
+        for(int i=0;i<32;i++)turn.record(-117);
+        h.assertTrue(turn.steer(1)==0 && turn.hips(1)==0 && turn.tail(17,1)==0,"residual turn");
+        var flightTurn=new com.sourceofmystery.cinematic.BlackDragonTurn();
+        flightTurn.record(179,Vec3.ZERO,true);
+        for(int i=1;i<=34;i++){
+            flightTurn.record((179+8*i+180)%360-180,new Vec3(i*2.7,i*.5,0),true);
+            for(int j=1;j<17;j++){
+                h.assertTrue(Math.abs(flightTurn.trailing(j,1)-flightTurn.trailing(j-1,1))<.19f,
+                        "air tail curvature "+j);
+            }
+        }
+        // Test the actual projected links, not just the overall turn of the
+        // skeleton. A straight waist with one hinge at the hip used to pass.
+        var orbit=new com.sourceofmystery.cinematic.BlackDragonTurn();
+        for(int tick=72;tick<=127;tick++){
+            orbit.record(BlackDragonFlight.heading(0,tick),
+                    BlackDragonFlight.position(Vec3.ZERO,Vec3.ZERO,0,tick),true);
+        }
+        var orbitCast=new com.sourceofmystery.cinematic.BlackDragonCast(Move.CROSS,127,
+                BlackDragonFlight.heading(0,127),Vec3.ZERO,orbit,1);
+        var basis=new org.joml.Matrix4f().rotateY((float)Math.toRadians(-LegendaryBlackDragon.pitch(Move.CROSS,127)))
+                .rotateX((float)Math.toRadians(BlackDragonFlight.banking(Move.CROSS,127)));
+        var frame=new org.joml.Matrix4f();
+        float[] x={-1.94f,-.205198f,.482244f,1.237121f,2.314182f};
+        float[] z={4.94f,5.228009f,6.395661f,7.728373f,9.043965f};
+        String[] links={"pelvis","spine.01","spine.02","chest"};
+        double prior=0;
+        for(int i=0;i<links.length;i++){
+            orbitCast.apply(links[i],frame);
+            var segment=frame.transformDirection(new org.joml.Vector3f(x[i+1]-x[i],0,z[i+1]-z[i]));
+            basis.transformDirection(segment);
+            double bearing=Math.toDegrees(Math.atan2(segment.y,segment.x));
+            if(i>0)h.assertTrue(bearing-prior>12 && bearing-prior<39,"airborne waist "+links[i]);
+            prior=bearing;
+        }
+        float tip=flightTurn.trailing(16,1);
+        h.assertTrue(tip>1.4f && tip<2.57f && flightTurn.slope(10,1)>.05f,"air tail under load");
+        flightTurn.record(83,new Vec3(94.5,17,0),true);
+        h.assertTrue(Math.abs(flightTurn.trailing(16,0)-tip)<.0001f,"subtick continuity");
+        for(int i=1;i<=7;i++)flightTurn.record(83-i*8,new Vec3(94.5+i*2.7,17,0),true);
+        h.assertTrue(flightTurn.trailing(0,1)<0 && flightTurn.trailing(16,1)>0,"tip inertia on reversal");
+        flightTurn.record(27,Vec3.ZERO,true);
+        h.assertTrue(flightTurn.trailing(16,1)==0 && flightTurn.slope(16,1)==0,"teleport reset");
+        for(int bite:new int[]{42,74}){
+            h.assertTrue(com.sourceofmystery.cinematic.BlackDragonCombatMotion.gape(Move.DOUBLE_BITE,bite-3)>.5f
+                    && com.sourceofmystery.cinematic.BlackDragonCombatMotion.gape(Move.DOUBLE_BITE,bite)<.05f,"bite closure");
+        }
+        h.assertTrue(BlackDragonStance.combat(Move.TALONS,79).weight()==1
+                && LegendaryBlackDragon.pitch(Move.SKY_BITE,79)<-35,"pass contact");
         h.assertTrue(Move.REND.meleeConnects(46) && Move.REND.meleeConnects(82)
                 && !Move.REND.meleeConnects(70) && !Move.CLAW.meleeConnects(82),"backhand timing");
         var apex=BlackDragonRake.at(Move.REND,28);
@@ -228,12 +339,35 @@ public class BlackDragonGameTests {
         var base=new Vec3(0,76,0);
         var goal=base.add(0,0,35);
         var previous=base;
-        for(int i=0;i<=306*4;i++){
+        for(int i=0;i<=Move.CROSS.duration*4;i++){
             var at=com.sourceofmystery.cinematic.BlackDragonFlight.position(base,goal,0,i*.25);
             h.assertTrue(at.distanceTo(previous)<1.4,"flight discontinuity "+i);
             previous=at;
         }
         h.assertTrue(previous.distanceTo(base)<.01,"flight return");
+        for(int lane=0;lane<3;lane++){
+            int start=BlackDragonFlight.FIRST+lane*BlackDragonFlight.PERIOD;
+            var forward=BlackDragonFlight.line(0,lane);
+            for(int i=0;i<=BlackDragonFlight.RUN;i++){
+                int t=start+i;
+                Vec3 pos=BlackDragonFlight.position(base,goal,0,t);
+                Vec3 target=BlackDragonFlight.mark(goal,0,t);
+                float yaw=BlackDragonFlight.heading(0,t);
+                Vec3 aim=target.subtract(pos);
+                var mouth=new com.sourceofmystery.cinematic.BlackDragonCast(Move.CROSS,t,yaw,aim).lips;
+                h.assertTrue(aim.subtract(mouth).dot(forward)>8 && mouth.y>aim.y,"backwards fire "+t);
+                h.assertTrue(BlackDragonFlight.pitch(Move.CROSS,t)==0 && BlackDragonFlight.banking(Move.CROSS,t)==0,"body tilt "+t);
+                if(i>0)h.assertTrue(pos.subtract(BlackDragonFlight.position(base,goal,0,t-1))
+                        .distanceTo(forward.scale(BlackDragonFlight.SPEED))<.002,"speed change "+t);
+            }
+            if(lane==2)break;
+            int end=start+BlackDragonFlight.RUN;
+            for(int t=end;t<start+BlackDragonFlight.PERIOD;t++){
+                Vec3 delta=BlackDragonFlight.position(base,goal,0,t+1).subtract(BlackDragonFlight.position(base,goal,0,t));
+                h.assertTrue(delta.horizontalDistance()>2.58 && delta.normalize().dot(
+                        LegendaryBlackDragon.forward(BlackDragonFlight.heading(0,t+.5)))>.78,"orbit speed or tangent "+t);
+            }
+        }
         var grounded=BlackDragonStance.combat(Move.BITE,Move.BITE.hit);
         double muzzle=grounded.point(Vec3.ZERO,0,7.82,11.23).y;
         h.assertTrue(muzzle>0 && muzzle<3,"bite should reach the ground");
@@ -364,6 +498,38 @@ public class BlackDragonGameTests {
             h.assertTrue(level.getBlockState(center).is(Blocks.BEDROCK),"bedrock destroyed");
             level.setBlockAndUpdate(center,Blocks.AIR.defaultBlockState());
         } finally { grief.set(previous,level.getServer()); }
+        h.succeed();
+    }
+
+    @GameTest(template="outsider_test",timeoutTicks=80)
+    public static void entranceUpgradeCurves(GameTestHelper h){
+        h.assertTrue(BlackDragonTimeline.veilOut(BlackDragonTimeline.DARK)==0
+                && BlackDragonTimeline.veilOut(BlackDragonTimeline.RETURN)==1
+                && BlackDragonTimeline.veilOut(BlackDragonTimeline.RETURN+18)==0,"smooth veil fade");
+        h.assertTrue(BlackDragonTimeline.cinemaBars(0)==0
+                && BlackDragonTimeline.cinemaBars(20)>.09f
+                && BlackDragonTimeline.cinemaBars(BlackDragonTimeline.RETURN)>.09f
+                && BlackDragonTimeline.cinemaBars(BlackDragonTimeline.RETURN+16)==0
+                && BlackDragonTimeline.cinemaBars(BlackDragonTimeline.LOCK)==0
+                && BlackDragonTimeline.cinemaBars(BlackDragonTimeline.RISE)>.08f
+                && BlackDragonTimeline.cinemaBars(BlackDragonTimeline.RELEASE+26)==0,"cinema bar continuity");
+        h.assertTrue(BlackDragonTimeline.omen(BlackDragonTimeline.QUAKE+20)>.9
+                && BlackDragonTimeline.omen(BlackDragonTimeline.END)==0
+                && BlackDragonTimeline.implode(BlackDragonTimeline.RISE-1)>.9
+                && BlackDragonTimeline.eruption(BlackDragonTimeline.RISE+6)>.9
+                && BlackDragonTimeline.eruption(BlackDragonTimeline.IMPACT)==0,"breach and eruption windows");
+        h.assertTrue(BlackDragonTimeline.spiralRadius(BlackDragonTimeline.RISE)==0
+                && BlackDragonTimeline.spiralRadius(BlackDragonTimeline.SPIRAL)>5
+                && BlackDragonTimeline.spiralRadius(BlackDragonTimeline.DIVE+6)==0,"aerial spiral tapers before impact");
+        h.assertTrue(BlackDragonTimeline.inhaleCharge(BlackDragonTimeline.BELLOW-20)==0
+                && BlackDragonTimeline.inhaleCharge(BlackDragonTimeline.BELLOW-3)>.9
+                && BlackDragonTimeline.inhaleCharge(BlackDragonTimeline.BELLOW+4)==0,"inhale ember charge");
+        h.assertTrue(BlackDragonTimeline.roarBlast(BlackDragonTimeline.BELLOW)==0
+                && BlackDragonTimeline.roarBlast(BlackDragonTimeline.BELLOW+2)>.9
+                && BlackDragonTimeline.roarBlast(BlackDragonTimeline.BELLOW+24)==0,"roar sonic blast");
+        h.assertTrue(BlackDragonTimeline.titleAlpha(BlackDragonTimeline.BELLOW)==0
+                && BlackDragonTimeline.titleAlpha(BlackDragonTimeline.BELLOW+12)>.9
+                && BlackDragonTimeline.titleAlpha(BlackDragonTimeline.END)==0,"title reveal envelope");
         h.succeed();
     }
 }

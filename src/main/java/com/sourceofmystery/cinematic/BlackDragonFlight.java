@@ -6,8 +6,7 @@ import net.minecraft.world.phys.Vec3;
 import static com.sourceofmystery.cinematic.BlackDragonTimeline.*;
 import static java.lang.Math.*;
 
-/** Three intersecting runs. Reverse the second heading so a turn joins
- * adjacent ends of the lanes instead of cutting backwards over the island. */
+/** Three constant-speed strafing runs connected by climbing banked orbits. */
 public final class BlackDragonFlight {
     private BlackDragonFlight(){}
     public static final int TREMOR_TICKS=21, TREMOR_RANGE=128;
@@ -29,45 +28,99 @@ public final class BlackDragonFlight {
         return (1-ease(distance,32,TREMOR_RANGE))*(1-ease(age,12,TREMOR_TICKS))
                 *(.76*exp(-age*.18)+.24*exp(-age*.044));
     }
-    public static int pass(double t){return max(0,min(2,(int)((t-36)/74)));}
-    public static double cycle(double t){return t-36-74*pass(t);}
+    // Run time is measured from the first live flame sample. Keep the mouth
+    // behind the ground target even at full neck extension (Prime is 80 blocks long).
+    public static final int FIRST=72, RUN=20, GAP=108, PERIOD=RUN+GAP;
+    public static final int LAST=FIRST+2*PERIOD+RUN, DURATION=LAST+76;
+    public static final double SPEED=54.0/RUN, LEAD=42, HEIGHT=18;
+    private static final double IN=-27-LEAD, OUT=27-LEAD;
+    public static int pass(double t){return max(0,min(2,(int)floor((t-FIRST+24)/PERIOD)));}
+    public static double cycle(double t){return t-FIRST-PERIOD*pass(t);}
     public static Vec3 line(float yaw,int pass){return LegendaryBlackDragon.forward(yaw-120*pass);}
-    public static double along(double u){
-        double x=ramp(u,24,73);
-        return 54*(x-.065*sin(2*PI*x)) - 27;
-    }
+    public static double along(double phase){return -27+phase*SPEED;}
     public static Vec3 mark(Vec3 lock,float yaw,double t){
         return lock.add(line(yaw,pass(t)).scale(along(cycle(t))));
+    }
+
+    // Two tangent arcs and their common tangent. Local X is across the lane,
+    // Z is forward. The combined heading change is a full orbit plus the 120
+    // degrees needed to line up with the next pass. No backwards interpolation.
+    private static final double R=20, EXIT=30, ENTRY=16, ROT=8*PI/3;
+    private static final double DX=(IN-ENTRY)*sin(ROT)-R*(1-cos(ROT));
+    private static final double DZ=(IN-ENTRY)*cos(ROT)-OUT-EXIT-R*sin(ROT);
+    private static final double STRAIGHT=hypot(DX,DZ), FIRST_ARC=R*(2*PI+atan2(DX,DZ));
+    private static final double LENGTH=EXIT+ROT*R+STRAIGHT+ENTRY;
+    private static double distance(double elapsed){
+        double u=ramp(elapsed,0,GAP);
+        // Match the speed at both seams and gain speed only after leaving the run.
+        return SPEED*elapsed+(LENGTH-SPEED*GAP)*(u-sin(2*PI*u)/(2*PI));
+    }
+    private static double tangent(double s){
+        double d=s-EXIT;
+        return (max(0,min(d,FIRST_ARC))+max(0,min(d-FIRST_ARC-STRAIGHT,ROT*R-FIRST_ARC)))/R;
+    }
+    private static double coord(double s,boolean across){
+        double a=tangent(s),v=ramp(s,EXIT+FIRST_ARC,EXIT+FIRST_ARC+STRAIGHT);
+        double finish=max(0,s-(LENGTH-ENTRY));
+        return across ? R*(1-cos(a))+DX*v+finish*sin(ROT)
+                : OUT+min(s,EXIT)+R*sin(a)+DZ*v+finish*cos(ROT);
+    }
+    // Round the change in curvature over a few ticks without altering the
+    // tangent or speed on either straight section.
+    private static double smoothCoord(double s,boolean across){
+        return .25*(coord(s-6,across)+2*coord(s,across)+coord(s+6,across));
+    }
+    private static double bearing(double s){
+        return .25*(tangent(s-6)+2*tangent(s)+tangent(s+6));
     }
     private static Vec3 arc(Vec3 a,Vec3 b,Vec3 tangentA,Vec3 tangentB,double u){
         double v=1-u;
         return a.lerp(b,u*u*(3-2*u)).add(tangentA.scale(u*v*v)).subtract(tangentB.scale(u*u*v));
     }
     public static Vec3 position(Vec3 base,Vec3 lock,float yaw,double t){
-        int pass=pass(t);
-        Vec3 d=line(yaw,pass);
-        double phase=cycle(t);
-        Vec3 start=lock.add(d.scale(-36)).add(0,22,0);
-        Vec3 end=lock.add(d.scale(18)).add(0,22,0);
-        if(t<60){
-            double u=ramp(t,5,60);
-            return arc(base,start,new Vec3(d.z,0,-d.x).scale(45),d.scale(35.86),u).add(0,12*pow(sin(PI*u),2),0);
+        Vec3 first=line(yaw,0);
+        if(t<FIRST){
+            double u=ramp(t,5,FIRST);
+            // Take off under load, then accelerate into a forward tangent.
+            double v=u*u*(2-u);
+            Vec3 start=lock.add(first.scale(IN)).add(0,HEIGHT,0);
+            return arc(base,start,new Vec3(first.z,0,-first.x).scale(174),first.scale(SPEED*(FIRST-5)),v)
+                    .add(0,32*pow(sin(PI*u),2),0);
         }
-        if(t>=257){
-            double u=ramp(t,257,306);
-            return arc(end,base,d.scale(31.95),line(yaw,0).scale(14),u).add(0,14*pow(sin(PI*u),2),0);
+        if(t>LAST){
+            double u=ramp(t,LAST,DURATION),v=u+u*u*(1-u);
+            Vec3 d=line(yaw,2);
+            Vec3 end=lock.add(d.scale(OUT)).add(0,HEIGHT,0);
+            return arc(end,base,d.scale(SPEED*(DURATION-LAST)),first.scale(138),v)
+                    .add(0,26*pow(sin(PI*u),2),0);
         }
-        if(phase<24){
-            Vec3 prev=line(yaw,pass-1);
-            double u=(phase+1)/25;
-            return arc(lock.add(prev.scale(18)).add(0,22,0),start,prev.scale(16.30),d.scale(16.30),u)
-                    .add(0,10*pow(sin(PI*u),2),0);
-        }
-        double run=(phase-24)/49;
-        return mark(lock,yaw,t).subtract(d.scale(9)).add(0,22-9*pow(sin(PI*run),2)+.84*sin(run*4*PI)*sin(run*PI),0);
+        // The warning for the next lane begins while the old turn is still in progress.
+        int lane=min(2,(int)((t-FIRST)/PERIOD));
+        Vec3 d=line(yaw,lane);
+        double elapsed=t-FIRST-lane*PERIOD-RUN;
+        if(elapsed<=0)return lock.add(d.scale(OUT+SPEED*elapsed)).add(0,HEIGHT,0);
+        double s=distance(elapsed);
+        double climb=30*pulse(elapsed,0,30,GAP-32,GAP);
+        return lock.add(d.scale(smoothCoord(s,false))).add(new Vec3(d.z,0,-d.x).scale(smoothCoord(s,true)))
+                .add(0,HEIGHT+climb,0);
+    }
+    public static float heading(float yaw,double t){
+        double elapsed=max(0,min(t,LAST)-FIRST);
+        int lane=min(2,(int)(elapsed/PERIOD));
+        return yaw-480*lane-(float)toDegrees(bearing(distance(elapsed-lane*PERIOD-RUN)));
+    }
+    private static double linkTime(double t){
+        if(t<FIRST || t>=LAST)return 0;
+        return max(0,(t-FIRST)%PERIOD-RUN);
+    }
+    private static float roll(double t){
+        double u=linkTime(t);
+        if(u<=0)return 0;
+        double rate=toDegrees(bearing(distance(u+3))-bearing(distance(u-3)))/6;
+        return (float)-min(44,rate*5.7);
     }
     public static float fire(Move m,float t){
-        if(m==Move.CROSS)return (float)(pulse(t,49,60,109,117)+pulse(t,123,134,183,191)+pulse(t,197,208,257,265));
+        if(m==Move.CROSS)return (float)pulse(cycle(t),-10,0,RUN,RUN+8);
         if(m==Move.HOVER_FIRE || m==Move.VOLLEY){
             float a=0;
             for(int i=0;i<3;i++)a+=pulse(t-m.hit-i*19,-10,-1,2,9);
@@ -76,19 +129,21 @@ public final class BlackDragonFlight {
         return m==Move.BREATH?(float)pulse(t,m.hit-11,m.hit,82,96):0;
     }
     public static float banking(Move m,float t){
-        if(m==Move.CROSS)return (float)(-19*pulse(t,8,23,31,53)+
-                47*(pulse(t,101,115,123,138)+pulse(t,175,189,197,212))
-                +31*pulse(t,250,267,275,296)+4.5*sin((t-60)*.123)*fire(m,t));
+        if(m==Move.CROSS)return (float)(-27*pulse(t,9,25,46,FIRST-4)+roll(t)
+                +29*pulse(t,LAST+5,LAST+26,LAST+52,DURATION-6));
         if(m==Move.HOVER_FIRE)return (float)(8*sin(t*.071)*LegendaryBlackDragon.flight(m,t));
-        if(m.swoop())return (float)(-32*pulse(m.passTime(t),70,82,98,115));
+        if(m.swoop())return (float)(32*pulse(m.passTime(t),72,83,103,116)
+                +(m==Move.SKY_TAIL?24*pulse(m.passTime(t),36,44,47,54):0));
         return 0;
     }
     public static float pitch(Move m,float t){
         double flight=LegendaryBlackDragon.flight(m,t);
         if(m==Move.HOVER_FIRE)return (float)(flight*(8+4*sin(.19*t)-15*fire(m,t)));
-        return (float)(flight*(14*pulse(t,5,14,22,40)-12*pulse(t,35,51,57,75)
-                +19*(pulse(t,92,109,114,127)+pulse(t,166,183,188,201)+pulse(t,240,257,266,278))
-                -15*(pulse(t,115,127,133,151)+pulse(t,189,201,207,225)+pulse(t,268,280,283,296))
-                +10*pulse(t,284,294,298,306)+2.2*sin(t*.26)));
+        double u=linkTime(t);
+        return (float)(flight*(19*pulse(t,5,17,25,41)-16*pulse(t,36,47,56,FIRST)
+                +29*pulse(u,0,11,19,30)-26*pulse(u,GAP-32,GAP-21,GAP-11,GAP)
+                +21*pulse(t,LAST,LAST+12,LAST+20,LAST+36)
+                -17*pulse(t,LAST+34,LAST+45,LAST+54,LAST+65)
+                +11*pulse(t,DURATION-15,DURATION-9,DURATION-6,DURATION)));
     }
 }

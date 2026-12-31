@@ -16,6 +16,12 @@
     },
     {
       "ingredient": {
+        "item": "sourceofmystery:chaos_core"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
         "item": "sourceofmystery:origin_dragon_chestplate"
       },
       "count": 1
