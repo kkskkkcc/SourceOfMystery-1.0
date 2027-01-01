@@ -1,0 +1,21 @@
+{
+  "name": "守护之灵",
+  "icon": "sourceofmystery:guardian_spirit_spawn_egg",
+  "category": "sourceofmystery:boss",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/guardian_spirit.png"
+      ],
+      "border": false,
+      "text": "$(l)村庄 · 友善$()",
+      "title": "守护之灵"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)村庄的守望者$()$(br)在村民聚居的地方抬头寻找金色王冠和浅蓝色羽翼。守护之灵有 3000 点生命，在村庄附近巡逻。$(br2)她会用蓝色光弹攻击威胁玩家的敌人，不会把玩家当作猎物。遇袭时，可以把追兵引到她的巡逻范围内。"
+    }
+  ]
+}

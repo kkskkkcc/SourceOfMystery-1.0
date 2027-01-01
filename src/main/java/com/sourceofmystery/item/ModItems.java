@@ -21,6 +21,7 @@ import java.util.UUID;
 
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, SourceOfMystery.MOD_ID);
+    public static final RegistryObject<Item> GUIDE_BOOK = ITEMS.register("guide_book", StarterGuide::new);
 
     public static final RegistryObject<Item> DIMENSION_BREAKER_STAFF = ITEMS.register("dimension_breaker_staff", DimensionBreakerStaffItem::new);
     public static final RegistryObject<Item> ALCHEMIST_TABLE = ITEMS.register("alchemist_table",com.sourceofmystery.alchemy.AlchemistTableItem::new);

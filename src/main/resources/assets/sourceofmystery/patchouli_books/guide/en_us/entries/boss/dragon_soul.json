@@ -2,28 +2,37 @@
   "name": "Dragon Soul",
   "icon": "sourceofmystery:dragon_soul",
   "category": "sourceofmystery:boss",
-  "sortnum": 0,
+  "sortnum": 1,
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "Once the Ender Dragon's death animation has completely finished, a $(l)void rift$() cracks open where it vanished: the Dragon Soul bursts out and races twice around the sky amid thunder before diving in front of you. Until then you only see her afterimages; then she takes form and points her spear at you with one hand. Your camera follows her during the entrance, and she cannot be hurt until it ends.$(br2)The End pillars also regrow their $(l)End Crystals$(). Just like the Ender Dragon, crystals within 32 blocks keep healing her, so break them first."
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/dragon_soul.png"
+      ],
+      "border": false,
+      "text": "$(l)The End · End ship$()",
+      "title": "Dragon Soul"
     },
     {
       "type": "patchouli:text",
-      "text": "Most moves have a $(l)wind-up$(), so a well-timed sidestep avoids them:$(li)$(l)Blink$(): she usually folds her wings and charges, and a purple swirl at your feet marks where she will land, but she can also $(l)blink in without warning$() and strike immediately.$(li)$(l)Cleave / Thrust / Slash$(): 50 / 40 / 45 damage, all $(l)area attacks$(): the cleave hits a ring around its impact, the thrust pierces a line, the slash sweeps a wide arc.$(li)$(l)Kick$(): 20 damage and launches you about 10 blocks.$(li)$(l)Grab$(): 10 damage.$(li)$(l)Spear Throw$(): 60 damage."
+      "text": "$(l)On deck$()$(br)Each End ship has one spear-wielding guard by the mast. Cities without ships have none.$(br2)When her wings fold, a violet swirl at your feet marks where she will blink. Occasionally she strikes without warning."
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l)Grab$(): if caught you are carried 20 blocks up and dropped. $(l)Eating or drinking in front of her$() always makes her blink over and grab you.$(li)$(l)Sigil Breath$(): a fan of 5 dragon fireballs.$(li)$(l)Spear Throw$(): the spear flies back to her hand.$(br2)After attacking she often twirls her spear, taunts or catches her breath. Those are your $(l)openings$(). Below half health her melee can chain into a second strike."
+      "text": "$(l)Spear and heel$()$(br)The ground cleave hits for 20, the straight thrust for 16 and the wide sweep for 18. A turning kick deals 10 and launches you about 10 blocks.$(br2)Her spear throw hits for 24 before returning. Sigil Breath fires five shots in a fan."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Dragon Soul Unleashed$(): any attack has a 20% chance to become her ultimate (then not again for 2 minutes). She blinks right next to you and strikes 3 times a second for 5 seconds while $(l)invulnerable$(); anyone she hits is plunged into $(l)Darkness$() until it ends. Running away does not help, she keeps blinking after you. Survive it and she always stops to catch her breath: the best opening of the fight."
+      "text": "$(l)Grab$()$(br)If you eat or drink in front of her, she blinks in to grab you. The grab deals 6 damage and she drops you from about 20 blocks up.$(br2)Counter when she taunts, twirls her spear or catches her breath. Below half health, expect follow-up strikes."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Unleashed$()$(br)Each attack has a 6%% chance to trigger this move, with a two-minute cooldown. For 5s she is invincible and blinks after you, striking three times per second. Hits inflict Darkness.$(br2)Counter when she stops for breath."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:dragon_soul",
-      "text": "Drops $(item)Dragon Soul$() ×1, 10 Golden Apples and 1 Dragon Egg, used for the Origin Dragon gear and to summon the Divine Heavenly Dao."
+      "text": "The guard drops one Dragon Soul. Use it to craft the Origin Dragon Sword or Chestplate, or summon Divine Heavenly Dao at the Mystery Altar."
     }
   ]
 }

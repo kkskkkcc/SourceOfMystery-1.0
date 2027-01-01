@@ -1,0 +1,21 @@
+{
+  "name": "域外魔导师",
+  "icon": "sourceofmystery:dark_dimensional_offering",
+  "category": "sourceofmystery:boss",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/outsider.png"
+      ],
+      "border": false,
+      "text": "$(l)裂隙 · 召唤$()",
+      "title": "域外魔导师"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)门后的访客$()$(br)搭建标准黑曜石传送门，先别点火。手持黑暗次元祭品右键门框，等待裂隙开启。$(br2)域外魔导师有 7500 点生命。留意她从空中转入地面的时机。见她准备横扫就拉开距离，陨石落下前离开落点。"
+    }
+  ]
+}

@@ -19,9 +19,15 @@
     "PrimarySwordHitMixin",
     "ArmorPushImmunityMixin",
     "ExplosionKnockbackMixin",
+    "DivineProtectionMixin",
+    "DivineStackMixin",
+    "DivineInventoryMixin",
+    "DivineInventoryClickMixin",
+    "ProtectedGearMixin",
     "ArmorFireImmunityMixin"
   ],
   "client": [
+    "DivineCreativeSlotMixin",
     "EyeLibTargetMixin",
     "ClientLevelTimeMixin",
     "ParticleTimeMixin",

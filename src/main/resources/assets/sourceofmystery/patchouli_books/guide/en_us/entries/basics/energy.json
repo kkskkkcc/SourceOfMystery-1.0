@@ -6,11 +6,15 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(l)Mystery Energy$() fuels the Divine equipment. You start with 100.$(br2)Every kill adds 10 to both your energy and its maximum, and it refills to the maximum at the start of each in-game day. It is kept on death."
+      "text": "$(l)Building energy$()$(br)By default you start with 100 Mystery Energy and a cap of 100. Each kill raises both by 10. You keep them on death.$(br2)You recover 1%% of the cap every 10 seconds and refill once per game day. Check the lower left of the screen for your energy."
     },
     {
       "type": "patchouli:text",
-      "text": "Divine Blessing's full damage block costs 1000; each Divine Punishment thunder strike costs 100; each sortie of a Divine Blessing satellite costs 10.$(br2)That is expensive, but Divine Blessing can block even command damage. The HUD sits in the bottom-left corner and turns red when you are low."
+      "text": "$(l)Swords and shields$()$(br)The sword boost uses your current energy without spending it. Divine Punishment spends 100 per lightning strike by default.$(br2)Blocking 1 damage costs 100 with Dark Source, or 10 with Origin Dragon or Divine Blessing. Below that cost the shield vanishes."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Divine Blessing$()$(br)Rescue takes priority over shielding. It spends 1,000 energy once by default to prevent death and grants 3s of invincibility. With less energy the regular shield still works.$(br2)Each outer satellite spends 10 per sortie. Less energy means a smaller sword bonus."
     }
   ]
 }

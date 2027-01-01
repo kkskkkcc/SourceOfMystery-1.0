@@ -1,6 +1,6 @@
 {
-  "name": "Boss",
-  "description": "黑龙从末地主岛下方苏醒。龙魂守卫着末地城的鞘翅船。",
+  "name": "生物图鉴",
+  "description": "翻看七种生物的手绘图鉴，辨认出没地点、招式和反击时机。",
   "icon": "sourceofmystery:dragon_soul",
   "sortnum": 2
 }

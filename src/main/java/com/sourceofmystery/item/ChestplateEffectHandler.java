@@ -22,6 +22,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
@@ -34,7 +36,9 @@ import net.minecraftforge.fml.common.Mod;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * 神秘系列胸甲的全部套装效果（原先分散在 5 个 handler 里）。
@@ -43,12 +47,16 @@ import java.util.UUID;
  *     <li>灵源秘甲：水下呼吸，免疫火焰</li>
  *     <li>暗源之甲：生命上限 +50、水下呼吸、跳跃、夜视、急迫、力量 III，免疫火焰/凋零</li>
  *     <li>始源龙甲：同上 + 生命上限 +100、飞行、清除负面效果，额外免疫龙息，远程伤害减半</li>
- *     <li>神威天佑：同始源龙甲，生命上限 +200，致死伤害可消耗神秘之能完全抵挡</li>
+ *     <li>神威天佑：同始源龙甲，生命上限 +200，致命伤或死亡优先扣能保命，随后无敌 60 刻</li>
  * </ul>
  * 暗源之甲、始源龙甲、神威天佑的卫星自动攻击见 {@link SatelliteAttackHandler}。
  */
 @Mod.EventBusSubscriber(modid = SourceOfMystery.MOD_ID)
 public class ChestplateEffectHandler {
+
+    // Server thread only. Server ticks keep counting through dimension changes and time magic.
+    private static final int PROTECTION_TICKS = 60;
+    private static final Map<Player, Integer> PROTECTED_SINCE = new WeakHashMap<>();
 
     private static final int EFFECT_INTERVAL = 20; // 每秒刷新一次效果
     private static final int EFFECT_DURATION = 40;
@@ -136,6 +144,45 @@ public class ChestplateEffectHandler {
         }
     }
 
+    public static boolean isDivineProtected(Player player) {
+        if (!(player.level() instanceof ServerLevel level)) return false;
+        Integer start = PROTECTED_SINCE.get(player);
+        if (start == null) return false;
+        int elapsed = level.getServer().getTickCount() - start;
+        if (elapsed >= 0 && elapsed < PROTECTION_TICKS) return true;
+        PROTECTED_SINCE.remove(player);
+        return false;
+    }
+
+    // Share the charge across final damage and direct death. Re-entry never renews the timer.
+    private static boolean preventDeath(Player player) {
+        if (!(player.level() instanceof ServerLevel level)) return false;
+        boolean active = isDivineProtected(player);
+        if (!active) {
+            if (getChestplateMaterial(player) != MysteryArmorMaterial.DIVINE_BLESSING
+                    || !MysteryEnergy.consumeEnergy(player, MysteryConfig.DIVINE_BLESSING_BLOCK_COST.get())) return false;
+            PROTECTED_SINCE.put(player, level.getServer().getTickCount());
+        }
+        if (!(player.getHealth() > 0)) player.setHealth(1.0f);
+        player.deathTime = 0;
+        if (!active) {
+            level.playSound(null, player.getX(), player.getY() + 1, player.getZ(), ModSounds.SHIELD_PROTECT.get(),
+                    net.minecraft.sounds.SoundSource.PLAYERS, .92f, 1);
+            spawnDivineProtectionEffect(level, player);
+        }
+        return true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDivineDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Player player && preventDeath(player)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onProtectedDamage(LivingDamageEvent event) {
+        if (event.getEntity() instanceof Player player && isDivineProtected(player)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof Player player) || player.level().isClientSide) {
@@ -144,7 +191,7 @@ public class ChestplateEffectHandler {
         ArmorMaterial material = getChestplateMaterial(player);
         DamageSource source = event.getSource();
 
-        if (isDamageImmune(material, source)) {
+        if (isDivineProtected(player) || isDamageImmune(material, source)) {
             event.setCanceled(true);
             return;
         }
@@ -157,16 +204,12 @@ public class ChestplateEffectHandler {
 
     /** Called after armor, resistance and absorption have reduced this hit. */
     public static float absorbDamage(Player player, float damage) {
+        if (isDivineProtected(player)) return 0;
         ArmorMaterial material = getChestplateMaterial(player);
         int cost = EnergyCombat.shieldCost(material);
         if (cost == 0 || damage <= 0) return damage;
-        if (material == MysteryArmorMaterial.DIVINE_BLESSING && damage >= player.getHealth()
-                && MysteryEnergy.consumeEnergy(player, MysteryConfig.DIVINE_BLESSING_BLOCK_COST.get())) {
-            player.level().playSound(null,player.getX(),player.getY()+1,player.getZ(),ModSounds.SHIELD_PROTECT.get(),
-                    net.minecraft.sounds.SoundSource.PLAYERS,.92f,1);
-            spawnDivineProtectionEffect((ServerLevel) player.level(), player);
-            return 0;
-        }
+        // Check the actual loss of health before the per-point shield spends any energy.
+        if (damage >= player.getHealth() && preventDeath(player)) return 0;
         long points = EnergyCombat.spend(player, cost, damage);
         if (points > 0) {
             boolean depleted = MysteryEnergy.getEnergy(player) < cost;
@@ -192,7 +235,8 @@ public class ChestplateEffectHandler {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onImmuneAttack(LivingAttackEvent event) {
-        if (event.getEntity() instanceof Player player && isDamageImmune(getChestplateMaterial(player), event.getSource()))
+        if (event.getEntity() instanceof Player player
+                && (isDivineProtected(player) || isDamageImmune(getChestplateMaterial(player), event.getSource())))
             event.setCanceled(true); // Reject before hurt animation, sound, invulnerability frames and knockback.
     }
 

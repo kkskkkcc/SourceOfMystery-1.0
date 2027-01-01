@@ -21,6 +21,7 @@ public class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.MYSTERY_INGOT.get()))
                     .displayItems((parameters, output) -> {
                         // 基础物品
+                        output.accept(ModItems.GUIDE_BOOK.get());
                         output.accept(ModItems.MYSTERY_INGOT.get());
                         output.accept(ModItems.HEAVENLY_DAO_FRAGMENT.get());
                         output.accept(ModItems.DRAGON_SOUL.get());

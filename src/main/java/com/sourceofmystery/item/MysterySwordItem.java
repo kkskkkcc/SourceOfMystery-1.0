@@ -32,6 +32,11 @@ import net.minecraft.world.item.Tier;
  * 神秘系列剑的基类：无限耐久，子类通过 {@link #onHit} 实现命中特效。
  */
 public class MysterySwordItem extends SwordItem implements GeoItem {
+    @Override
+    public boolean canBeHurtBy(net.minecraft.world.damagesource.DamageSource source) {
+        return !GearProtection.protectedDrop(this) && super.canBeHurtBy(source);
+    }
+
 
     public static final int EXTRA_REACH = 7;
     private static final AttributeModifier REACH = new AttributeModifier(

@@ -5,6 +5,22 @@
   "sortnum": 0,
   "pages": [
     {
+      "type": "patchouli:text",
+      "text": "$(l)Draw and aim$()$(br)Hold a sword in your main hand and leave your offhand empty. Attack to draw and cut. Keep your crosshair on the target until impact.$(br2)All five swords add 7 blocks of melee reach. In standard Survival you can hit a foe up to 10 blocks away, but not through walls."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Three cuts$()$(br)With your blade drawn, pause briefly. Cut diagonally, slash upward, then bring the sword straight down with both hands.$(br2)Press attack again after each cut lands. A quick follow-up to a draw cut gives a return cut. Pause between attacks to reset the combo."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Inspect and sheathe$()$(br)With the sword drawn and at rest, press V to inspect it. Wait for it to finish and press V again for the other animation. Attack to interrupt.$(br2)The sword sheathes after about 10 seconds at rest. Rebind Inspect Weapon in Controls."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Energy boost$()$(br)Right-click to toggle the boost on each sword. Current Mystery Energy needed for +1 damage$(li)Dark Source Sword 100$(li)Origin Dragon Sword 10$(li)Divine Punishment 1$(br2)The bonus costs no energy and stops at lethal damage. The first two tiers have no boost."
+    },
+    {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:mystery_sword",
       "text": "Tier D. 4 iron ingots + 4 Mystery Ingots + a diamond sword. No effect, unbreakable."
@@ -27,7 +43,15 @@
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:divine_punishment_sword",
-      "text": "Tier S. 4 Heavenly Dao Fragments + 2 nether stars + 1 Chaos Core + Origin Dragon Sword. Every effect plus Slowness III; when a hit doesn't kill, spends 100 Mystery Energy to call down thunder: a magic circle appears under the target and 1 second later lightning deals 200 true damage that ignores armor."
+      "text": "Tier S. 4 Heavenly Dao Fragments + 2 nether stars + 1 Chaos Core + Origin Dragon Sword.$(br2)Keeps the previous effects and adds Slowness III."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Divine Punishment$()$(br)If your target survives and has no strike pending, the sword tries to call lightning. By default it spends 100 Mystery Energy. One second later, lightning deals 200 magic damage that bypasses armor.$(br2)Turning off the boost does not disable lightning."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Dropped gear$()$(br)Swords and chestplates of the Dark Source, Origin Dragon and Divine tiers cannot be destroyed by fire, lava, explosions or cacti when dropped.$(br2)Pick them up before they despawn. The normal timer still applies."
     }
   ]
 }

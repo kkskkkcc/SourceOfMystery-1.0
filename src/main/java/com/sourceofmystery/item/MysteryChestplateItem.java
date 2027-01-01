@@ -29,6 +29,11 @@ import java.util.function.Consumer;
  * 其余套装效果见 {@link ChestplateEffectHandler}。
  */
 public class MysteryChestplateItem extends ArmorItem implements GeoItem {
+    @Override
+    public boolean canBeHurtBy(net.minecraft.world.damagesource.DamageSource source) {
+        return !GearProtection.protectedDrop(this) && super.canBeHurtBy(source);
+    }
+
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 

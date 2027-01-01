@@ -20,6 +20,7 @@ final class GearTooltips {
     static void sword(MysterySwordItem sword, ItemStack stack, List<Component> lines) {
         var tier = sword.getTier();
         line(lines, GRAY, "gear.unbreakable");
+        if (GearProtection.protectedDrop(sword)) line(lines, GRAY, "gear.drop");
         line(lines, AQUA, "gear.reach", MysterySwordItem.EXTRA_REACH);
         if (tier == MysteryTier.MYSTERY) return;
         line(lines, GOLD, tier == MysteryTier.SPIRIT_SOURCE ? "gear.burn" : "gear.wither");
@@ -50,9 +51,11 @@ final class GearTooltips {
         boolean divine = armor == MysteryArmorMaterial.DIVINE_BLESSING;
         int cost = EnergyCombat.shieldCost(armor);
         if (cost == 0) return;
-        line(lines, dark ? LIGHT_PURPLE : divine ? WHITE : GOLD, "gear.shield", cost);
         if (divine && MysteryConfig.DIVINE_BLESSING_BLOCK_COST.get() > 0)
             line(lines, GOLD, "gear.lethal", MysteryConfig.DIVINE_BLESSING_BLOCK_COST.get());
+        if (divine) line(lines, GOLD, "gear.lock");
+        line(lines, GRAY, "gear.drop");
+        line(lines, dark ? LIGHT_PURPLE : divine ? WHITE : GOLD, "gear.shield", cost);
         line(lines, GRAY, "gear.buffs");
         line(lines, AQUA, dark ? "gear.dark" : "gear.flight");
         if (divine) line(lines, GOLD, "divine_ranged_defence");

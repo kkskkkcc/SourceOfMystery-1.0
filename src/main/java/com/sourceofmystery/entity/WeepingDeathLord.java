@@ -31,6 +31,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -310,7 +311,6 @@ public class WeepingDeathLord extends PathfinderMob implements GeoEntity {
                 .withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD);
         this.setCustomName(name);
         this.setNoGravity(true);
-        this.noPhysics = true;
         this.bossEvent = new ServerBossEvent(name, BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.NOTCHED_10);
         this.bossEvent.setVisible(false);
     }
@@ -849,6 +849,10 @@ public class WeepingDeathLord extends PathfinderMob implements GeoEntity {
             return;
         }
         driftTowards(level, wanderTarget, DRIFT_SPEED);
+        if (horizontalCollision && getDeltaMovement().horizontalDistanceSqr() < 1.0E-5) {
+            wanderTarget = null;
+            wanderWait = 10;
+        }
     }
 
     /**
@@ -899,8 +903,10 @@ public class WeepingDeathLord extends PathfinderMob implements GeoEntity {
     }
 
     private void moveBy(Vec3 step) {
-        this.setDeltaMovement(step);
-        this.setPos(this.getX() + step.x, this.getY() + step.y, this.getZ() + step.z);
+        // All flight states, including rapid strikes, must sweep the full hitbox against blocks.
+        Vec3 start = position();
+        move(MoverType.SELF, step);
+        setDeltaMovement(position().subtract(start));
     }
 
     // ==================== 出招选择 ====================

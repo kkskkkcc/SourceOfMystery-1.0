@@ -2,16 +2,28 @@
   "name": "The Descent",
   "icon": "sourceofmystery:mystery_altar",
   "category": "sourceofmystery:boss",
-  "sortnum": 1,
+  "sortnum": 2,
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "Summoning the Divine Heavenly Dao takes a $(item)Dragon Soul$() and one of each element source:$(li)$(item)Wood Source$(): 20% from zombies (incl. husks, drowned, zombie villagers) killed by a player$(li)$(item)Gold Source$(): 20% from iron golems killed by a player$(li)$(item)Fire Source$(): 20% from blazes killed by a player$(li)$(item)Earth Source$(): 5% when a player digs dirt or grass$(li)$(item)Water Source$(): 10% when filling an empty bucket outdoors in the rain"
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/summon.png"
+      ],
+      "border": false,
+      "text": "$(l)Five offerings$()",
+      "title": "The Descent"
     },
     {
-      "type": "patchouli:spotlight",
-      "item": "sourceofmystery:mystery_altar",
-      "text": "Carry the sources and right-click the $(item)Mystery Altar$() while holding a Dragon Soul: a 20-second countdown begins in that dimension while golden motes stream into the altar. Then a $(l)golden sigil$() unfolds in the sky and the $(l)Divine Heavenly Dao$() descends through it amid endless lightning (your camera follows).$(br2)Nothing is consumed if something is missing or a summoning is already running in the dimension."
+      "type": "patchouli:text",
+      "text": "$(l)Offerings$()$(br)Bring one Dragon Soul and one of each elemental source. Each player kill below has a 20%% chance to drop its source.$(br2)Wood · zombies, husks, drowned or zombie villagers$(br)Gold · iron golems$(br)Fire · blazes"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Water and earth$()$(br)Dig dirt or grass blocks for a 5%% chance to find an Earth Source.$(br2)Fill a bucket with water outdoors in the rain for a 10%% chance to get a Water Source."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)At the altar$()$(br)Keep all five sources in your inventory and use the Dragon Soul on the Mystery Altar. Golden motes gather for 20s before the deity descends in a thunderstorm.$(br2)Missing materials or another active summoning in this dimension prevent consumption."
     }
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "name": "Guardian Spirit",
+  "icon": "sourceofmystery:guardian_spirit_spawn_egg",
+  "category": "sourceofmystery:boss",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/guardian_spirit.png"
+      ],
+      "border": false,
+      "text": "$(l)Village ally$()",
+      "title": "Guardian Spirit"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Village watch$()$(br)Look for a gold crown and pale blue wings above groups of villagers. The friendly guardian has 3,000 HP and patrols near the village.$(br2)She fires blue bolts at threats and never targets players. Lead pursuers into her patrol area for help."
+    }
+  ]
+}

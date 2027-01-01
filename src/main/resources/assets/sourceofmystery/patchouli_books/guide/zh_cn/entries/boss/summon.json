@@ -2,16 +2,28 @@
   "name": "天道降临",
   "icon": "sourceofmystery:mystery_altar",
   "category": "sourceofmystery:boss",
-  "sortnum": 1,
+  "sortnum": 2,
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "召唤神威天道需要一个$(item)龙魂$()和五行之源各一个：$(li)$(item)木之源$()：玩家击杀僵尸（含尸壳、溺尸、僵尸村民）20% 掉落$(li)$(item)金之源$()：玩家击杀铁傀儡 20% 掉落$(li)$(item)火之源$()：玩家击杀烈焰人 20% 掉落$(li)$(item)土之源$()：玩家挖掘泥土、草方块 5% 掉落$(li)$(item)水之源$()：下雨时在露天用空桶打水 10% 获得"
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/summon.png"
+      ],
+      "border": false,
+      "text": "$(l)神秘祭坛 · 五行献祭$()",
+      "title": "天道降临"
     },
     {
-      "type": "patchouli:spotlight",
-      "item": "sourceofmystery:mystery_altar",
-      "text": "五行之源放在背包里，手持龙魂右键$(item)神秘祭坛$()即可献祭：所在维度进入 20 秒倒计时，金色光点不断汇入祭坛。倒计时结束后天上展开$(l)金色法阵$()，$(l)神威天道$()伴着漫天雷霆从天而降（镜头会自动跟随）。$(br2)缺少材料或同一维度已有召唤在进行时，什么都不会消耗。"
+      "type": "patchouli:text",
+      "text": "$(l)召唤材料$()$(br)备好 1 个龙魂和五行之源各 1 个。$(br2)亲手击杀下列生物，各有 20%% 的概率掉落对应材料。$(li)木之源　僵尸、尸壳、溺尸或僵尸村民$(li)金之源　铁傀儡$(li)火之源　烈焰人"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)水与土$()$(br)挖掘泥土或草方块有 5%% 的概率得到土之源。$(br2)下雨时在露天用空桶打水，有 10%% 的概率得到水之源。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)祭坛仪式$()$(br)五行之源放在背包里，手持龙魂右键神秘祭坛。金色光点会汇入祭坛，20 秒后天上展开金色法阵，神威天道伴着雷霆降临。$(br2)缺少材料或同一维度已有召唤在进行时，不消耗材料。"
     }
   ]
 }

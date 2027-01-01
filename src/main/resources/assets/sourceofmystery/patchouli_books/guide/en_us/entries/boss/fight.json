@@ -2,28 +2,41 @@
   "name": "Divine Heavenly Dao",
   "icon": "sourceofmystery:heavenly_dao_fragment",
   "category": "sourceofmystery:boss",
-  "sortnum": 2,
+  "sortnum": 3,
   "pages": [
     {
-      "type": "patchouli:text",
-      "text": "The Divine Heavenly Dao has $(l)30,000 health$(), 100 armor, 30 toughness and 100 base attack damage. Its collision body can break blocks, and oppressive music plays while it lives. It is $(l)immune to all ranged attacks$() and enrages nearby Endermen.$(br2)Its attacks have a wind-up:"
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/heavenly_dao.png"
+      ],
+      "border": false,
+      "text": "$(l)Thunder drums$()",
+      "title": "Divine Heavenly Dao"
     },
     {
       "type": "patchouli:text",
-      "text": "$(li)$(l)Earthshaker$(): a ring of sparks marks the ground, then it smashes down. Entities standing on the ground take 100 damage and are thrown 20 blocks up, so $(l)jump$() at the right moment.$(li)$(l)Heavenly Thunder$(): 36 bolts over 10 seconds, 150 damage each. $(l)One of them always strikes you$() (only once, and armor still applies); the rest strike nearby creatures.$(li)$(l)Heaven's Strike$(): a charged direct blow for 150 damage."
+      "text": "$(l)Stormcaller$()$(br)By default the deity has 8,000 HP, 100 armor, 30 toughness and 100 base attack. Ranged attacks fail. It breaks blocks on contact and angers nearby Endermen.$(br2)Watch for a charged swing that hits for 150."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Abyss$(): the orb flies at 5 blocks/tick, explodes with power 100 and a 500-block effect radius. Within the 180-block damage radius, damage falls from 700 at the center to 200 at the edge. When you see the hands go up, $(l)run$() or get behind thick cover. It is not hurt by its own blast."
+      "text": "$(l)Ground slam$()$(br)When sparks form a ring, time your jump to avoid 100 damage and a 20-block launch.$(br2)$(l)Lightning$()$(br)36 bolts strike over 10s for 150 each. One targets you directly. Armor still helps."
     },
     {
       "type": "patchouli:text",
-      "text": "At low health it enters $(l)phase two$(): it heals every second, attacks faster and summons 3 dragon-sized $(l)Giant Withers$(). While they live the Boss takes half damage, so clear them first."
+      "text": "$(l)Abyss$()$(br)Raised hands signal a dark sphere. Run from the impact site or get behind thick cover. It travels 5 blocks per tick and explodes with power 100. Effects reach 500 blocks. Damage falls from 700 at the center to 200 at 180 blocks."
     },
     {
-      "type": "patchouli:spotlight",
-      "item": "sourceofmystery:heavenly_dao_fragment",
-      "text": "Drops 4-8 Heavenly Dao Fragments, Enchanted Golden Apples and Nether Stars; it no longer drops a Dragon Egg. Fragments craft the S-tier gear."
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/giant_wither.png"
+      ],
+      "border": false,
+      "text": "$(l)Phase two · Minion$()",
+      "title": "Giant Wither"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Phase two$()$(br)At low health the deity regenerates, attacks faster and summons three Withers at triple size. Kill them first. While any remain, damage to the deity is halved by default.$(br2)Loot includes 4–8 Heavenly Dao Fragments, enchanted golden apples and nether stars."
     }
   ]
 }

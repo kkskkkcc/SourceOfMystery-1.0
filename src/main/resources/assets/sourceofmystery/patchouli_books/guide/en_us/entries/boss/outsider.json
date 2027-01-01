@@ -1,0 +1,21 @@
+{
+  "name": "Otherworld Archmage",
+  "icon": "sourceofmystery:dark_dimensional_offering",
+  "category": "sourceofmystery:boss",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:image",
+      "images": [
+        "sourceofmystery:textures/guide/bestiary/outsider.png"
+      ],
+      "border": false,
+      "text": "$(l)Beyond the rift$()",
+      "title": "Otherworld Archmage"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)Beyond the portal$()$(br)Build a standard obsidian portal. Leave it unlit and use a Dark Dimensional Offering on its frame.$(br2)The archmage has 7,500 HP. Watch her change from flight to ground combat. Back away from sweeping blades and move out of meteor impact zones."
+    }
+  ]
+}
