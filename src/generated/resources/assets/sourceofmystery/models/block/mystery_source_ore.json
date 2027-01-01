@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "sourceofmystery:block/mystery_source_ore"
+    "down": "sourceofmystery:block/mystery_source_ore_seam",
+    "east": "sourceofmystery:block/mystery_source_ore_cross",
+    "north": "sourceofmystery:block/mystery_source_ore",
+    "particle": "sourceofmystery:block/mystery_source_ore",
+    "south": "sourceofmystery:block/mystery_source_ore",
+    "up": "sourceofmystery:block/mystery_source_ore_seam",
+    "west": "sourceofmystery:block/mystery_source_ore_cross"
   }
 }

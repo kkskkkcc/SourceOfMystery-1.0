@@ -1,0 +1,388 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "metal": "sourceofmystery:item/mystery_ingot",
+    "particle": "#metal"
+  },
+  "elements": [
+    {
+      "name": "Foot",
+      "from": [
+        1.5,
+        5.75,
+        5.0
+      ],
+      "to": [
+        14.5,
+        6.25,
+        11.0
+      ],
+      "faces": {
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            15,
+            6,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            15,
+            12,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            15,
+            6,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            15,
+            12,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            15,
+            12,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            15,
+            12,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cast body",
+      "from": [
+        1.0,
+        6.25,
+        4.5
+      ],
+      "to": [
+        15.0,
+        9.25,
+        11.5
+      ],
+      "faces": {
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            9,
+            6,
+            12
+          ]
+        },
+        "north": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            6,
+            12,
+            9
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            9,
+            6,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            6,
+            12,
+            9
+          ]
+        },
+        "down": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            14,
+            12,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            14,
+            12,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bright shoulder",
+      "from": [
+        1.5,
+        9.25,
+        4.75
+      ],
+      "to": [
+        14.5,
+        9.75,
+        11.25
+      ],
+      "faces": {
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            13,
+            6,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            13,
+            12,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            13,
+            6,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            13,
+            12,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            13,
+            12,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "name": "Maker seal",
+      "from": [
+        2.0,
+        9.75,
+        5.0
+      ],
+      "to": [
+        14.0,
+        10.25,
+        11.0
+      ],
+      "faces": {
+        "west": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            12,
+            6,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            12,
+            12,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            12,
+            6,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            12,
+            12,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#metal",
+          "uv": [
+            0,
+            0,
+            12,
+            6
+          ]
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        32,
+        -32,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        1.5,
+        0
+      ],
+      "scale": [
+        0.37,
+        0.37,
+        0.37
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.93,
+        0.93,
+        0.93
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        18,
+        -30,
+        8
+      ],
+      "translation": [
+        -1.1,
+        2.25,
+        0
+      ],
+      "scale": [
+        0.405,
+        0.405,
+        0.405
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        18,
+        -30,
+        8
+      ],
+      "translation": [
+        -1.1,
+        2.25,
+        0
+      ],
+      "scale": [
+        0.405,
+        0.405,
+        0.405
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        60,
+        20,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.42
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        60,
+        -20,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.42
+      ]
+    }
+  }
+}

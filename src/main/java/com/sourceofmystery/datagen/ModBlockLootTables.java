@@ -25,6 +25,10 @@ public class ModBlockLootTables extends BlockLootSubProvider {
 
     @Override
     protected Iterable<Block> getKnownBlocks() {
-        return ModBlocks.BLOCKS.getEntries().stream().map(RegistryObject::get)::iterator;
+        // These three blocks have hand-written loot tables in src/main/resources.
+        var manual = Set.of(ModBlocks.DARK_DIMENSIONAL_OFFERING.get(), ModBlocks.ALCHEMIST_TABLE.get(),
+                ModBlocks.MYSTERY_ENCHANTER.get());
+        return ModBlocks.BLOCKS.getEntries().stream().map(RegistryObject::get)
+                .filter(block -> !manual.contains(block))::iterator;
     }
 }

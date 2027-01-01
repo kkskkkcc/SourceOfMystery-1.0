@@ -19,11 +19,10 @@ public class ModItemModelProvider extends ItemModelProvider {
 
     @Override
     protected void registerModels() {
-        // 普通物品（包括神秘源矿，它使用单独的 2D 物品贴图）
-        List.of(ModItems.MYSTERY_INGOT, ModItems.HEAVENLY_DAO_FRAGMENT, ModItems.DRAGON_SOUL,
+        // 平面物品
+        List.of(ModItems.HEAVENLY_DAO_FRAGMENT, ModItems.DRAGON_SOUL,
                         ModItems.WOOD_SOURCE, ModItems.GOLD_SOURCE, ModItems.WATER_SOURCE,
-                        ModItems.FIRE_SOURCE, ModItems.EARTH_SOURCE,
-                        ModItems.MYSTERY_SOURCE_ORE)
+                        ModItems.FIRE_SOURCE, ModItems.EARTH_SOURCE)
                 .forEach(item -> basicItem(item.get()));
 
         // Gear that uses GeckoLib inherits the shared display parents. Dao use separate Forge OBJ models.
@@ -31,7 +30,8 @@ public class ModItemModelProvider extends ItemModelProvider {
                         ModItems.ORIGIN_DRAGON_CHESTPLATE, ModItems.DIVINE_BLESSING_CHESTPLATE)
                 .forEach(item -> gear(item, "gear_chestplate_display"));
 
-        // 祭坛在物品栏里直接显示方块模型
+        // The ore item is generated with its block. The ingot has a separate beveled cast.
+        withExistingParent("mystery_ingot", modLoc("item/forged_mystery_ingot"));
         withExistingParent("mystery_altar", modLoc("block/mystery_altar"));
     }
 

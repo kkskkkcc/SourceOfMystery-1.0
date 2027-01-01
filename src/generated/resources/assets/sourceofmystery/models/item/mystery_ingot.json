@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "sourceofmystery:item/mystery_ingot"
-  }
+  "parent": "sourceofmystery:item/forged_mystery_ingot"
 }

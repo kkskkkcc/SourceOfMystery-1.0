@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "sourceofmystery:block/mystery_source_ore" }
+    "": {
+      "model": "sourceofmystery:block/mystery_source_ore"
+    }
   }
 }
