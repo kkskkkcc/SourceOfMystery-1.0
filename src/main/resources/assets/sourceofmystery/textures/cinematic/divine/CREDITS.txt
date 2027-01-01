@@ -10,10 +10,10 @@ The original 2048 x 1024 earth.png is retained for compatibility.
 Clouds, atmospheric scattering, solar colour and geographic orientation are artistic treatments by the mod.
 No NASA logo or claim of NASA endorsement is included.
 
-Space, stone, metal, mandala and white textures: original procedural Source of Mystery assets.
-All eight divine_cg sound cues and the harmonic procession: original procedural Source of Mystery audio.
+Space, stone, metal, mandala and white textures: original procedural Age of Chaos assets.
+All eight divine_cg sound cues and the harmonic procession: original procedural Age of Chaos audio.
 
 Throne: user-supplied madmaggie_throne_01_static_LOD0.obj.glb from the local Wangzuo ZIP.
 Original source albedo and UVs retained; runtime material uses neutral gray/white only.
 Runtime size: 1.65 m wide, 2.30 m high, 1.50 m deep; smooth normals transformed with inverse transpose.
-The source archive did not include a license file; authorship is not claimed by Source of Mystery.
+The source archive did not include a license file; authorship is not claimed by Age of Chaos.

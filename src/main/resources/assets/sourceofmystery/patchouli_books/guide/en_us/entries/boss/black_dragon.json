@@ -10,20 +10,12 @@
         "sourceofmystery:textures/guide/bestiary/black_dragon.png"
       ],
       "border": false,
-      "text": "$(l)The End · Main island$()",
+      "text": "$(l)The End · Below the isle$()",
       "title": "Black Dragon"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)From the void$()$(br)After the Ender Dragon dies, a black dragon with 10,000 HP erupts from beneath the island. Dust obscures its landing.$(br2)Step aside during the 1.5s claw wind-up. Watch for a bite up close. A twist at the base of its tail signals a sweep."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Roar and strafe$()$(br)At a short roar, take cover or retreat beyond 28 blocks. Sidestep dives and move off intersecting lines of fire.$(br2)Even obsidian breaks. Breath can destroy up to two layers of blocks. Other attacks break at most one."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Dark sphere$()$(br)When its head tilts back, the dragon charges for 10s. The beam lasts 3s and starts tracking after half a second. Run across the red line and keep moving. Cover buys only a moment.$(br2)Drops 1 or 2 Dragon Souls."
+      "text": "The Ender Dragon’s last light faded. A wind rose underfoot. A shadow tore up through the sky.$(br2)Darkness streamed into its upturned jaws. I rolled aside. The obsidian behind me burned through."
     }
   ]
 }

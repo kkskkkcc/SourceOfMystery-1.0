@@ -7,12 +7,12 @@
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:mystery_source_ore",
-      "text": "$(item)Mystery Source Ore$() is as rare as diamond ore: it generates in the Overworld below Y 16, more often the deeper you go. It glows, so it is easy to spot. Mine it with an $(l)iron pickaxe$() or better."
+      "text": "My lamp went out. A seam of light remained. I took my iron pick and followed the light deeper."
     },
     {
       "type": "patchouli:smelting",
       "recipe": "sourceofmystery:mystery_ingot_smelting",
-      "text": "Smelt it in a furnace or blast furnace to get a $(item)Mystery Ingot$()."
+      "text": "The last coal died. The ingot still glowed. I saved the first one for the altar."
     }
   ]
 }

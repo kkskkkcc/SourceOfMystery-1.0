@@ -6,44 +6,48 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(l)Divine Blessing$()$(br)A lethal hit takes priority over shielding. Blocking it costs 1,000 energy by default. Direct death gets top priority too. At zero HP, regain 1 HP.$(br2)You cannot die for 3s (60 server ticks). Further hits neither charge you nor reset the timer."
+      "text": "$(l)First claim$()$(br)That blow should have killed me. Before the shield could spend a point, the armor spent 1,000 to stop it. Even direct death is caught first, leaving 1 HP if needed.$(br2)For 3 seconds (60 ticks) death cannot take me. No second charge or extension."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Armor lock$()$(br)Click the chest slot in your inventory to remove or replace Divine Blessing. Commands and effects cannot strip it. You respawn wearing it. You can still switch or drop your sword.$(br2)Servers can change the cost or set it to 0 to disable rescue. If short on energy, you still get the regular shield."
+      "text": "The armor knows its wearer. Commands and spells cannot strip it. It stays through death. Click your own chest slot to remove or replace it. The sword remains free.$(br2)Servers can change the cost. Zero disables rescue. With too little energy, the ordinary shield still works."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:mystery_chestplate",
-      "text": "Tier D+. 4 iron ingots + 4 Mystery Ingots + a diamond."
+      "text": "D+ · 4 iron ingots, 4 Mystery Ingots, 1 diamond.$(br2)The last rivet sits over my heart. It covers an old scar."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:spirit_source_chestplate",
-      "text": "Tier C+. 4 Mystery Ingots + 4 netherite scraps + Mystery Chestplate. Water breathing, immune to fire."
+      "text": "C+ · 4 Mystery Ingots, 4 netherite scraps, 1 Mystery Chestplate.$(br2)I could breathe on the seabed. Back on shore, fire could not harm me."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:dark_source_chestplate",
-      "text": "Tier B+. 4 netherite ingots + nether star + Spirit Source Chestplate. +50 max HP, Jump Boost, Night Vision, Haste and Strength III. Immune to fire and Wither. Takes 25%% less ranged damage.$(br2)One satellite hits for 10 per second for 5s. Cooldown is 10s."
+      "text": "B+ · 4 netherite ingots, 1 nether star, 1 Spirit Source Chestplate.$(br2)A violet star hunts within 20 blocks. Gain 50 HP, Jump Boost, Night Vision, Haste and Strength III. Fire and Wither cannot harm you. Ranged hits lose a quarter."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:origin_dragon_chestplate",
-      "text": "Tier A+. Dragon Soul + 2 dragon's breath + nether star + dragon head + elytra + Dark Source Chestplate. +100 max HP, flight, cleanse, dragon breath immunity and half ranged damage.$(br2)Two satellites hit for 15 per second for 5s. Cooldown is 8s."
+      "text": "A+ · 1 Dragon Soul, 2 dragon’s breath, 1 nether star, 1 dragon head, 1 elytra, 1 Dark Source Chestplate.$(br2)Two stars rose. So did I. Gain flight, 100 HP and cleansing. Dragon breath fails. Ranged damage is halved."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:divine_blessing_chestplate",
-      "text": "Tier S+. 4 Heavenly Dao Fragments + 2 nether stars + 1 Chaos Core + Origin Dragon Chestplate. +200 max health. Immune to ranged damage and knockback. See the first two pages for rescue and removal."
+      "text": "S+ · 4 Heavenly Dao Fragments, 2 nether stars, 1 Chaos Core, 1 Origin Dragon Chestplate.$(br2)Five stars at my back. Gain 200 HP. No missile can wound you. No blow can drive you back."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Shields and satellites$()$(br)Blocking 1 damage costs 100 energy for Dark Source and 10 for Origin Dragon or Divine Blessing.$(br2)Each of its five satellites spends 10 to orbit a target for 8s at 20 damage per second. Cooldown is 5s."
+      "text": "For each point the ward turns aside, Dark Source spends 100 energy. Origin Dragon and Divine Blessing spend 10. When the well runs low the light goes out.$(br2)Each of the five outer stars spends another 10 to strike."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Dropped gear$()$(br)Swords and chestplates from the Dark Source, Origin Dragon and Divine tiers cannot be destroyed by fire, lava, explosions or cacti when dropped.$(br2)Pick them up before they despawn. The normal timer still applies."
+      "text": "I fished a Dark Source Sword out of lava. Even the tassel remained.$(br2)Once dropped, blades and chestplates of the Dark Source, Origin Dragon and Divine tiers survive fire and blasts. Time alone claims them. Return before they fade."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(l)A note from the hold$()$(br)I searched the whole End city for a Chaos Core. Then I remembered where the spear guard kept looking.$(br2)Search the ship’s chests. Each vessel carries just one."
     }
   ]
 }

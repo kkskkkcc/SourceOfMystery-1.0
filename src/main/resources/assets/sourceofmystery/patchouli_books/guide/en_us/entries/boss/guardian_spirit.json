@@ -10,12 +10,12 @@
         "sourceofmystery:textures/guide/bestiary/guardian_spirit.png"
       ],
       "border": false,
-      "text": "$(l)Village ally$()",
+      "text": "$(l)The night watch$()",
       "title": "Guardian Spirit"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Village watch$()$(br)Look for a gold crown and pale blue wings above groups of villagers. The friendly guardian has 3,000 HP and patrols near the village.$(br2)She fires blue bolts at threats and never targets players. Lead pursuers into her patrol area for help."
+      "text": "I ran for the village with a pack at my heels. Before the bell could ring, pale wings skimmed the roofs. A gold crown caught the last light.$(br2)A blue bolt brushed my shoulder. Behind me the road was empty."
     }
   ]
 }

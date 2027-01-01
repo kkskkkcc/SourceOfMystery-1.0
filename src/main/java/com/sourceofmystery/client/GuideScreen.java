@@ -127,23 +127,29 @@ public final class GuideScreen extends Screen {
     private void index(GuiGraphics g) {
         heading(g, LEFT, 24, "§l" + title.getString());
         heading(g, RIGHT, 24, "§l" + categories[2]);
-        int left = 45, right = 43;
+        String letter = Component.translatable("book.sourceofmystery.guide.landing").getString();
+        int left = 42, right = 43;
+        for (var line : font.split(Component.literal(letter.replace("$(br2)", "\n")), COL)) {
+            g.drawString(font, line, LEFT + 1, left, MUTED, false);
+            left += 11;
+        }
+        left += 6;
         String previous = "";
         for (int i = 0; i < entries.size(); i++) {
             var topic = entries.get(i);
             boolean illustrated = topic.category().equals(categories[2]);
             if (!illustrated && !previous.equals(topic.category())) {
                 g.drawString(font, topic.category(), LEFT+2, left, MUTED, false);
-                left += 15;
+                left += 12;
             }
             previous = topic.category();
-            int x = illustrated ? RIGHT : LEFT, y = illustrated ? right : left, h = illustrated ? 26 : 21;
+            int x = illustrated ? RIGHT : LEFT, y = illustrated ? right : left, h = illustrated ? 26 : 16;
             var link = new Link(x,y,COL,h,i);
             links.add(link);
             if (link.contains(u,v)) g.fill(x,y,x+COL,y+h,0x28a43d2f);
             var first = topic.pages().get(0);
             if (first.has("images")) art(g,first,x+2,y+1,24);
-            else center(g, "0"+(topic.order()+1),x+12,y+6,MUTED);
+            else center(g, "0"+(topic.order()+1),x+12,y+4,MUTED);
             g.drawString(font,topic.name(),x+31,y+(h-8)/2,link.contains(u,v)?WINE:INK,false);
             g.fill(x+30,y+h-1,x+COL,y+h,0x40835a3a);
             if (illustrated) right+=h; else left+=h+1;

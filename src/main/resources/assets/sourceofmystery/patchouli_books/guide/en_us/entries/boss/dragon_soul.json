@@ -10,29 +10,21 @@
         "sourceofmystery:textures/guide/bestiary/dragon_soul.png"
       ],
       "border": false,
-      "text": "$(l)The End · End ship$()",
+      "text": "$(l)The End · At the mast$()",
       "title": "Dragon Soul"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)On deck$()$(br)Each End ship has one spear-wielding guard by the mast. Cities without ships have none.$(br2)When her wings fold, a violet swirl at your feet marks where she will blink. Occasionally she strikes without warning."
+      "text": "One girl stood by the mast. She laughed when I drew steel.$(br2)A violet eddy curled round my boots. Her spear was already there. Next time I stepped aside as her wings folded and closed in as she caught her breath."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Spear and heel$()$(br)The ground cleave hits for 20, the straight thrust for 16 and the wide sweep for 18. A turning kick deals 10 and launches you about 10 blocks.$(br2)Her spear throw hits for 24 before returning. Sigil Breath fires five shots in a fan."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Grab$()$(br)If you eat or drink in front of her, she blinks in to grab you. The grab deals 6 damage and she drops you from about 20 blocks up.$(br2)Counter when she taunts, twirls her spear or catches her breath. Below half health, expect follow-up strikes."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Unleashed$()$(br)Each attack has a 6%% chance to trigger this move, with a two-minute cooldown. For 5s she is invincible and blinks after you, striking three times per second. Hits inflict Darkness.$(br2)Counter when she stops for breath."
+      "text": "I reached for a potion. She seized me in a blink. Now I drink only when she pauses for breath.$(br2)When spears flash from every side, keep moving. No blade can touch her then."
     },
     {
       "type": "patchouli:spotlight",
       "item": "sourceofmystery:dragon_soul",
-      "text": "The guard drops one Dragon Soul. Use it to craft the Origin Dragon Sword or Chestplate, or summon Divine Heavenly Dao at the Mystery Altar."
+      "text": "Her spear struck the deck. A Dragon Soul lingered there.$(br2)The smith wanted it for his forge. The priest sent me to find the five elements."
     }
   ]
 }

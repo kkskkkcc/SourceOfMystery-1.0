@@ -1,6 +1,6 @@
 {
-  "name": "装备",
-  "description": "五个阶级的剑与胸甲，以及它们的特效。",
+  "name": "锻造遗谱",
+  "description": "炉边只剩半卷旧谱，纸上还粘着铁屑。",
   "icon": "sourceofmystery:divine_punishment_sword",
   "sortnum": 1
 }

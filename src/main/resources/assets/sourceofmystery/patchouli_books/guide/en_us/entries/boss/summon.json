@@ -10,20 +10,20 @@
         "sourceofmystery:textures/guide/bestiary/summon.png"
       ],
       "border": false,
-      "text": "$(l)Five offerings$()",
+      "text": "$(l)The five offerings$()",
       "title": "The Descent"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Offerings$()$(br)Bring one Dragon Soul and one of each elemental source. Each player kill below has a 20%% chance to drop its source.$(br2)Wood · zombies, husks, drowned or zombie villagers$(br)Gold · iron golems$(br)Fire · blazes"
+      "text": "“Wood sleeps in the walking dead. Fire lives in a blaze.” For gold the priest pointed to the village iron golem.$(br2)It took many hunts by my own hand to find those seeds."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Water and earth$()$(br)Dig dirt or grass blocks for a 5%% chance to find an Earth Source.$(br2)Fill a bucket with water outdoors in the rain for a 10%% chance to get a Water Source."
+      "text": "I turned over dirt and turf until I found the Earth Source.$(br2)In pouring rain I drew water under the open sky with an empty bucket. Long after the rain stopped, I could hear the tide inside."
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)At the altar$()$(br)Keep all five sources in your inventory and use the Dragon Soul on the Mystery Altar. Golden motes gather for 20s before the deity descends in a thunderstorm.$(br2)Missing materials or another active summoning in this dimension prevent consumption."
+      "text": "With one of each source in my pack, I touched the Mystery Altar with the Dragon Soul.$(br2)Gold rose from the stone. A seal unfolded in the clouds. Deep in the thunder, someone struck a drum."
     }
   ]
 }

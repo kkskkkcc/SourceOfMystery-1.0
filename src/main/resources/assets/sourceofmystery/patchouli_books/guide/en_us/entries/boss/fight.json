@@ -10,20 +10,12 @@
         "sourceofmystery:textures/guide/bestiary/heavenly_dao.png"
       ],
       "border": false,
-      "text": "$(l)Thunder drums$()",
+      "text": "$(l)The thunder drums$()",
       "title": "Divine Heavenly Dao"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Stormcaller$()$(br)By default the deity has 8,000 HP, 100 armor, 30 toughness and 100 base attack. Ranged attacks fail. It breaks blocks on contact and angers nearby Endermen.$(br2)Watch for a charged swing that hits for 150."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Ground slam$()$(br)When sparks form a ring, time your jump to avoid 100 damage and a 20-block launch.$(br2)$(l)Lightning$()$(br)36 bolts strike over 10s for 150 each. One targets you directly. Armor still helps."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Abyss$()$(br)Raised hands signal a dark sphere. Run from the impact site or get behind thick cover. It travels 5 blocks per tick and explodes with power 100. Effects reach 500 blocks. Damage falls from 700 at the center to 200 at 180 blocks."
+      "text": "Arrows fell at his feet. Sparks circled the ground beneath his hammer. I jumped. The stone below me split.$(br2)When he raised his hand again, a black sun filled the sky. I ran."
     },
     {
       "type": "patchouli:image",
@@ -31,12 +23,12 @@
         "sourceofmystery:textures/guide/bestiary/giant_wither.png"
       ],
       "border": false,
-      "text": "$(l)Phase two · Minion$()",
+      "text": "$(l)Three shadows$()",
       "title": "Giant Wither"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)Phase two$()$(br)At low health the deity regenerates, attacks faster and summons three Withers at triple size. Kill them first. While any remain, damage to the deity is halved by default.$(br2)Loot includes 4–8 Heavenly Dao Fragments, enchanted golden apples and nether stars."
+      "text": "He staggered. Three great Withers rose from the storm. My blade could barely reopen his wounds.$(br2)Only when the last Wither fell did his ward fade. After the rain I found shards of the Heavenly Dao in the mud."
     }
   ]
 }

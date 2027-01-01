@@ -10,28 +10,12 @@
         "sourceofmystery:textures/guide/bestiary/weeping_death_lord.png"
       ],
       "border": false,
-      "text": "$(l)The black halo$()",
+      "text": "$(l)The weeping halo$()",
       "title": "Weeping Death Lord"
     },
     {
       "type": "patchouli:text",
-      "text": "$(l)After the Wither$()$(br)A dying Wither turns white and bursts after 2s. She awakens there, invulnerable during her entrance. The Nether Star still drops.$(br2)She has 5,000 HP, 50 armor and 20 toughness. She hunts animals and monsters within 120 blocks but leaves you alone until provoked."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Scythe and skulls$()$(br)A cleave shakes the ground for 60 damage. A thrown scythe pins you. Two skulls then fire three shots per second for 5s, each inflicting Wither and 20 damage.$(br2)Solid walls block her movement. Counter during recovery."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Gravitational pull$()$(br)A black orb draws you in for 10s. Stay grounded and sprint away. Within 3 blocks she grabs you and cuts through space for 60.$(br2)$(l)Rapid strikes$()$(br)She circles you for 5s and swings three times a second for 14 damage per hit."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Death laser$()$(br)When she presses a dark sigil to her chest, run sideways. The 30-block beam has a radius of 1 and tracks a step behind. It deals 20 per second for 5s, then cools down for 50s.$(br2)With mob griefing on, it breaks ordinary blocks without drops. Obsidian and bedrock survive."
-    },
-    {
-      "type": "patchouli:text",
-      "text": "$(l)Loot$()$(br)3 Nether Stars, 5–10 netherite ingots, 15–32 golden carrots and 500 XP."
+      "text": "The Wither died in a flash of white. Beneath a black halo, a woman wept. She passed me by, hunting only beasts.$(br2)My companion loosed an arrow. That night we learned a wall could stop her, but not always the white beam at her breast."
     }
   ]
 }

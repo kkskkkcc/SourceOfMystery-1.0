@@ -5,10 +5,11 @@ license="MIT"
 [[mods]]
 modId="sourceofmystery"
 version="1.0.0"
-displayName="Source Of Mystery"
+displayName="混沌纪元 / Age of Chaos"
 authors="Kara251, Ba1Na1"
 description='''
-SourceOfMystery Mod - Mystery and Magic Experience
+混沌纪元 · 秘源装备、祭坛与首领挑战
+Age of Chaos · Forge mystical gear, perform altar rituals and challenge bosses.
 Outer Archmage Japanese voice: Qwen3-TTS Base (approved synthetic character voice)
 '''
 
