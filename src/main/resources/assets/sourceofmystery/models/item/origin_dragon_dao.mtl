@@ -2,3 +2,8 @@ newmtl origin_dragon_dao
 Ka 0 0 0
 Kd 1 1 1
 map_Kd sourceofmystery:item/origin_dragon_dao
+
+newmtl origin_dragon_dao_inlay
+Ka 0 0 0
+Kd 1 1 1
+map_Kd sourceofmystery:item/origin_dragon_dao_inlay

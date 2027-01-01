@@ -73,7 +73,8 @@ public final class TangDaoPresentation {
     private static ItemStack ownerStack = ItemStack.EMPTY;
     private static int ownerSlot = -1;
     private static TangDaoClips.Clip clip;
-    private static float[] clipStart;
+    private static float[][] clipStart;
+    private static float[] releasingSheath;
     private static int clipTick;
     private static float thirdBlendFrom;
     private static int comboStage;
@@ -221,15 +222,73 @@ public final class TangDaoPresentation {
                 && TangDaoClips.clip("return_cut") != null) name = "return_cut";
         if (player.getAttackStrengthScale(TangDaoClips.clip(name).impact) < 1) return false;
 
-        float[] from = clip == null ? null : clip.sample(clipTick, clipStart, new float[TangDaoClips.WIDTH]);
+        float[][] from = clip == null ? null : join(clip, clipTick, TangDaoClips.clip(name));
         comboStage = drawn ? (comboStage + 1) % order.size() : 1 % order.size();
         drawn = true;
         start(name, from);
         return true;
     }
 
-    private static void start(String name, float[] from) {
+    // Bake the join once on input. Both views and the trail then sample the
+    // same uninterrupted motion. A second attack cannot chain during this span.
+    private static final int JOIN_RATE = 6;
+    private static final int JOIN_STEPS = 3 * JOIN_RATE;
+
+    private static Quaternionf orientation(float[] pose) {
+        var knife = new TangDaoRig.Prop();
+        TangDaoRig.knife(pose, TangDaoClips.rig(), knife);
+        return new Quaternionf().setFromNormalized(knife.rotation);
+    }
+
+    private static void putAxis(float[] row, int offset, Vector3f axis) {
+        row[offset] = axis.x;
+        row[offset + 1] = axis.y;
+        row[offset + 2] = axis.z;
+    }
+
+    private static float[][] join(TangDaoClips.Clip previous, int tick, TangDaoClips.Clip next) {
+        float[][] poses = new float[JOIN_STEPS + 1][TangDaoClips.WIDTH];
+        float[] incoming = new float[TangDaoClips.WIDTH];
+        // Spherical Bezier through two handles on the old recovery and the
+        // incoming windup. Opposing edge vectors must not cancel mid-turn.
+        Quaternionf a = orientation(previous.sample(tick, null, incoming));
+        Quaternionf b = orientation(previous.sample(tick + 1, null, incoming));
+        Quaternionf c = orientation(next.sample(2, null, incoming));
+        Quaternionf d = orientation(next.sample(3, null, incoming));
+        for (int i = 0; i <= JOIN_STEPS; i++) {
+            float t = i / (float) JOIN_RATE;
+            float u = i / (float) JOIN_STEPS;
+            float[] row = previous.sample(tick + t, null, poses[i]);
+            next.sample(t, null, incoming);
+            float w = ease(u);
+            for (int k = 0; k < row.length; k++) row[k] = Mth.lerp(w, row[k], incoming[k]);
+            Quaternionf mid = new Quaternionf(b).slerp(c, u);
+            Quaternionf first = new Quaternionf(a).slerp(b, u).slerp(mid, u);
+            Quaternionf last = mid.slerp(new Quaternionf(c).slerp(d, u), u);
+            Quaternionf turn = first.slerp(last, u);
+            putAxis(row, TangDaoRig.BLADE, turn.transformPositiveY(new Vector3f()));
+            putAxis(row, TangDaoRig.EDGE, turn.transformPositiveX(new Vector3f()));
+        }
+        return poses;
+    }
+
+    private static float[] actionPose(float t, float[] out) {
+        if (clipStart == null || t >= JOIN_STEPS / (float) JOIN_RATE) return clip.sample(t, null, out);
+        float index = Math.max(0, t * JOIN_RATE);
+        int i = Math.min(JOIN_STEPS - 1, (int) index);
+        for (int k = 0; k < out.length; k++) {
+            out[k] = Mth.lerp(index - i, clipStart[i][k], clipStart[i + 1][k]);
+        }
+        return out;
+    }
+
+    private static void start(String name, float[][] from) {
         thirdBlendFrom = from == null || clip == null ? 0 : thirdBlend(clipTick);
+        releasingSheath = null;
+        if (from != null && sheathTrack != null && clip.name.equals("inspect_turn")) {
+            float[] sc = sheathTrack.sample(clipTick, null, new float[TangDaoClips.WIDTH]);
+            if (sc[TangDaoRig.DROP] < .5f) releasingSheath = sc;
+        }
         clip = TangDaoClips.clip(name);
         sheathTrack = TangDaoClips.clip(name + "_sheath");
         clipStart = from;
@@ -253,6 +312,7 @@ public final class TangDaoPresentation {
         ownerSlot = -1;
         clip = null;
         clipStart = null;
+        releasingSheath = null;
         drawn = false;
         alternateInspect = false;
         sheathTrack = null;
@@ -279,7 +339,7 @@ public final class TangDaoPresentation {
     private static float[] currentPose(AbstractClientPlayer player, float partial, float[] out) {
         if (!owns(player)) return TangDaoClips.clip("sheathed").sample(0, null, out);
         if (clip == null) return TangDaoClips.clip(drawn ? "ready" : "sheathed").sample(0, null, out);
-        return clip.sample(clipTick + partial, clipStart, out);
+        return actionPose(clipTick + partial, out);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -336,7 +396,10 @@ public final class TangDaoPresentation {
         float breath = .006f * Mth.sin((player.tickCount + partial) * .11f);
         // The equip clip already lifts the props into view; the vanilla lift would hide the insert.
         boolean seatingOnEquip = owns(player) && clip != null && clip.name.equals("equip");
-        float equipDrop = seatingOnEquip ? 0 : EQUIP_DROP * event.getEquipProgress();
+        // Vanilla drops the item again as attack strength refills. Stacking that
+        // motion on the keyed follow-through pulls both fists out of the frame.
+        boolean attacking = owns(player) && clip != null && clip.attack();
+        float equipDrop = seatingOnEquip || attacking ? 0 : EQUIP_DROP * event.getEquipProgress();
         poses.translate(0, breath - equipDrop, 0);
         PlayerModel<AbstractClientPlayer> model = arms(client, player);
         if (!vanillaRest) {
@@ -417,7 +480,7 @@ public final class TangDaoPresentation {
     }
 
     private static TangDaoRig.Prop knifeAt(float frame, int side, TangDaoClips.Rig rig) {
-        float[] v = clip.sample(frame, clipStart, new float[TangDaoClips.WIDTH]);
+        float[] v = actionPose(frame, new float[TangDaoClips.WIDTH]);
         if (side < 0) TangDaoRig.mirror(v);
         var knife = new TangDaoRig.Prop();
         TangDaoRig.knife(v, rig, knife);
@@ -431,6 +494,19 @@ public final class TangDaoPresentation {
 
     private static TangDaoRig.Prop scabbardAt(float[] v, int side, TangDaoRig.Prop knife, TangDaoClips.Rig rig,
                                               TangDaoClips.Clip action, float frame) {
+        if (action != null && releasingSheath != null && frame < 2.5f) {
+            // A cancelled inspection throws the mouth clear to the left before
+            // the cut, instead of deleting the sheath from the supporting hand.
+            float w = ease(frame / 2.5f);
+            System.arraycopy(releasingSheath, 0, sheathScratch, 0, sheathScratch.length);
+            sheathScratch[0] -= 3.5f*w;
+            sheathScratch[1] -= .62f*w;
+            if (side < 0) TangDaoRig.mirror(sheathScratch);
+            var released = new TangDaoRig.Prop();
+            TangDaoRig.knife(sheathScratch, rig, released);
+            released.origin.set(released.along(rig.bladeScale()*rig.mouth(), new Vector3f()));
+            return released;
+        }
         if (action != null && sheathTrack != null) {
             // The captured sheath has its own joint, independent of the swinging blade.
             float[] channel = sheathTrack.sample(frame, null, sheathScratch);
@@ -564,9 +640,29 @@ public final class TangDaoPresentation {
 
     // ------------------------------------------------------------------ third person
 
+    private static boolean isSwordMotion() {
+        return clip != null && (clip.attack() || clip.name.equals("inspect") || clip.name.equals("inspect_turn"));
+    }
+
     public static void applyThirdPerson(AbstractClientPlayer player, PlayerModel<?> model) {
         if (!usesTwoHandedGuard(player, model)) return;
         Hold hold = thirdPersonHold(player, model);
+        if (owns(player) && isSwordMotion() && TangDaoClips.ready()) {
+            float frame = clipTick + Minecraft.getInstance().getFrameTime();
+            int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+            float[] pose = actionPose(frame, scratch);
+            if (side < 0) TangDaoRig.mirror(pose);
+            var blade = new Vector3f(-pose[TangDaoRig.BLADE], -pose[TangDaoRig.BLADE + 1], pose[TangDaoRig.BLADE + 2]).normalize();
+            var rest = guardAxis(side);
+            float w = thirdBlend(frame);
+            new Quaternionf().slerp(new Quaternionf().rotationTo(rest, blade), w).transform(rest);
+            var lead = shoulder(side == 1 ? model.rightArm : model.leftArm);
+            var rear = shoulder(side == 1 ? model.leftArm : model.rightArm).fma(GRIP_SPACING, rest);
+            // Lift the elbows with the wrist and carry the point across the chest.
+            var reach = new Vector3f(-side*.19f, .82f, -.58f)
+                    .lerp(new Vector3f(-pose[0]*.52f, -(pose[1]+.22f)*1.85f, -.77f), w);
+            hold = thirdPersonHold(lead, rear, rest, reach);
+        }
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         aimArm(model.rightArm, right ? hold.lead : hold.rear, right ? .23f : .37f);
         aimArm(model.leftArm, right ? hold.rear : hold.lead, right ? -.37f : -.23f);
@@ -603,7 +699,10 @@ public final class TangDaoPresentation {
         if (side < 0) TangDaoRig.mirror(channels);
         TangDaoRig.Prop knife = new TangDaoRig.Prop();
         TangDaoRig.knife(channels, rig, knife);
-        TangDaoRig.Prop sheath = scabbardAt(channels, side, knife, rig, clip, frame);
+        // During combat the scabbard stays at the hip. Use the same palm
+        // anchor for the visible weapon and every sample of its trail.
+        TangDaoRig.Prop sheath = isSwordMotion() ? null
+                : scabbardAt(channels, side, knife, rig, clip, frame);
         if (sheath != null) {
             hip = thirdPersonProp(sheath, hip, rig, weight * (1 - ease(channels[TangDaoRig.DROP])));
         }
@@ -619,9 +718,13 @@ public final class TangDaoPresentation {
     private static TangDaoRig.Prop thirdPersonProp(TangDaoRig.Prop authored, TangDaoRig.Prop rest,
                                                    TangDaoClips.Rig rig, float weight) {
         // Rotate camera-space X/Y into Minecraft's body-space axes and place the action in front of the chest.
-        float cameraToBody = rig.thirdPersonScale() / rig.bladeScale();
-        authored.origin.add(0, .55f, 1).mul(-1, -1, 1).mul(cameraToBody).add(0, .45f, -.48f);
-        authored.origin.lerp(rest.origin, 1 - weight);
+        if (isSwordMotion()) {
+            authored.origin.set(rest.origin);
+        } else {
+            float cameraToBody = rig.thirdPersonScale() / rig.bladeScale();
+            authored.origin.add(0, .55f, 1).mul(-1, -1, 1).mul(cameraToBody).add(0, .45f, -.48f);
+            authored.origin.lerp(rest.origin, 1 - weight);
+        }
         var rotation = new Quaternionf().rotationZ(Mth.PI).mul(new Quaternionf().setFromNormalized(authored.rotation));
         authored.rotation.set(new Quaternionf().setFromNormalized(rest.rotation).slerp(rotation, weight));
         return authored;
@@ -670,13 +773,16 @@ public final class TangDaoPresentation {
     }
 
     private static Hold thirdPersonHold(float sign, Vector3f mainShoulder, Vector3f rearShoulder, Vector3f blade) {
+        return thirdPersonHold(mainShoulder, rearShoulder, blade, new Vector3f(-sign*.19f, .82f, -.58f));
+    }
+
+    private static Hold thirdPersonHold(Vector3f mainShoulder, Vector3f rearShoulder, Vector3f blade, Vector3f downForward) {
         // Intersect the two arm-reach spheres after offsetting the rear shoulder by the grip spacing.
         Vector3f span = new Vector3f(rearShoulder).sub(mainShoulder);
         float spanLength = span.length();
         span.div(spanLength);
         Vector3f lead = new Vector3f(mainShoulder).lerp(rearShoulder, .5f);
         // A lower, offset guard leaves each palm visible on its own part of the handle.
-        Vector3f downForward = new Vector3f(-sign*.19f, .82f, -.58f);
         downForward.fma(-downForward.dot(span), span).normalize();
         float radius = Mth.sqrt(Math.max(0, ARM_TO_PALM*ARM_TO_PALM - spanLength*spanLength*.25f));
         lead.fma(radius, downForward);

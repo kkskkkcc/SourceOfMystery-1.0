@@ -2,3 +2,8 @@ newmtl tang_dao
 Ka 0 0 0
 Kd 1 1 1
 map_Kd sourceofmystery:item/tang_dao
+
+newmtl jade_guard
+Ka 0 0 0
+Kd 1 1 1
+map_Kd sourceofmystery:item/mystery_jade_guard

@@ -203,7 +203,8 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit('Pass the supplied 0.1.5 motion JAR to rebuild the actions.')
     from heishang_motion import retarget
-    data = retarget(data, sys.argv[1])
+    from sword_flow import choreograph
+    data = choreograph(retarget(data, sys.argv[1]))
     # One JSON row per baked frame, for inspecting individual poses in a diff.
     text = json.dumps(data, indent=1, ensure_ascii=False)
     text = re.sub(r'(?m)^( +)\[\n((?: +[-.\d]+,?\n){27}) +\]',
