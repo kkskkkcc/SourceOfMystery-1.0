@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import java.io.*;
 import java.util.zip.GZIPInputStream;
 import static com.sourceofmystery.cinematic.BlackDragonTimeline.*;
+import static com.sourceofmystery.cinematic.BlackDragonEntranceMotion.*;
 
 /** Bone pivots are stored in bind space. Skin each indexed vertex once, reusing primitive arrays. */
 final class BlackDragonRig {
@@ -228,6 +229,11 @@ final class BlackDragonRig {
     private float articulate(float yaw,float bank,float clock,Move m,float t,float flight,float bend,float compression,
                              float roar,float gait,float stride,float turn,float pain,boolean intro,Vec3 ground,BlackDragonCast cast){
         float slim=intro?streamlined(clock):0;
+        float closedWings=intro?fold(clock):0;
+        float lumbarLag=intro?hipPitch(clock):0;
+        float steer=intro?hipYaw(clock):0;
+        float lead=intro?(float)Math.toRadians(verticalPitch(clock)-verticalPitch(clock+1.6)):0;
+        float curve=intro?(float)pulse(clock,RISE,RISE+4,IMPACT-3,IMPACT+4):0;
         float hit=m.weight(t),wind=m.windup(t);
         var stance=intro?BlackDragonStance.landing(clock,bend):BlackDragonStance.combat(m,t);
         float low=stance.weight();
@@ -261,12 +267,13 @@ final class BlackDragonRig {
         if(m==Move.ROAR)roar=voice(syllable,false);
         float vocal=call?roar:bark;
         float thrust=call?(float)(ease(syllable,-4,2)*(1-ease(syllable,7,18))):0;
+        float sustain=intro?resonance(syllable):0;
         float flutter=vocal*(float)(.017*Math.sin(syllable*1.17)+.011*Math.sin(syllable*2.51));
         BlackDragonRake rake=m.claw()?BlackDragonRake.at(m,t):null;
         float frontL=0,frontR=0,rearL=0,rearR=0;
         float yawNeck=m==Move.DOUBLE_BITE?-LegendaryBlackDragon.biteYaw(m,t)*Mth.DEG_TO_RAD*1.62f*(hit+wind):
                 m==Move.BREATH?LegendaryBlackDragon.breathYaw(t):0;
-        float tuck=intro?fold(clock):0;
+        float tuck=intro?streamlined(clock):0;
         float coil=intro?threat(clock):0;
         float brake=intro?flare(clock):0;
         float lunge=call?(float)pulse(syllable,-5,2,7,23):0;
@@ -302,7 +309,8 @@ final class BlackDragonRig {
                         if(m==Move.WING)rz=.12f*hit-.08f*wind;
                     }
                 }
-                case "ribs.L","ribs.R" -> mat.translate(0,sign*(.063f*wave+.17f*breath-.10f*thrust),.035f*wave+.11f*breath);
+                case "ribs.L","ribs.R" -> mat.translate(0,sign*(.063f*wave+.17f*breath-.10f*thrust+.08f*sustain),
+                        .035f*wave+.11f*breath+.045f*sustain);
                 case "flank.L","flank.R" -> mat.translate(0,sign*.043f*wave,0);
                 case "scapula.L","scapula.R" -> ry=wing.drive*.08f-.12f*compression;
                 case "carpus.L","carpus.R" -> ry=.15f*flight-.2f*reach;
@@ -481,7 +489,8 @@ final class BlackDragonRig {
                 if(call){
                     if(name.equals("neck.01"))rz+=.105f*low*vocal*(float)Math.sin(syllable*.096f-.7f);
                     if(name.equals("neck.03"))rz+=.077f*low*vocal*(float)Math.sin(syllable*.096f-1.2f);
-                    if(name.equals("jaw"))ry+=.14f*low*vocal;
+                    if(name.equals("jaw"))ry+=low*(.14f*vocal+.034f*sustain*(float)Math.sin(syllable*.46f));
+                    if(intro && name.startsWith("wing.root."))rx-=sign*low*.115f*resonance(syllable-4);
                 }
             }
             if(!intro && low>0){
@@ -537,11 +546,16 @@ final class BlackDragonRig {
                 }
                 if(m==Move.RUSH && (name.equals("wing.root.L")||name.equals("wing.root.R")))rz+=sign*.46f*hit;
             }
-            if(intro && name.startsWith("tail.")){
+            if(intro && clock>=IMPACT && name.startsWith("tail.")){
                 int i=(name.charAt(5)-48)*10+name.charAt(6)-48;
-                float lag=clock-.83f*i;
-                ry+=.09f*(float)pulse(lag,IMPACT-10,IMPACT-2,IMPACT,IMPACT+11);
-                rz+=.052f*(float)pulse(lag,DIVE-5,DIVE+6,IMPACT-6,IMPACT+12);
+                float delayed=clock-i*.85f;
+                // Pass the ground recoil out to the tip, then breathe with the live boss.
+                ry+=.039f*(float)pulse(delayed,IMPACT,IMPACT+5,IMPACT+6,IMPACT+18);
+                rz+=.022f*(float)pulse(delayed,IMPACT,IMPACT+7,IMPACT+8,IMPACT+26);
+                float rest=(float)ease(clock,IMPACT+13,IMPACT+33);
+                rz+=rest*((.007f+.020f*i/17f)*(float)Math.sin(.129*motion-i*.46)
+                        +(i>6?.016f*i/17f*(float)Math.sin(.071*motion-i*.38):0));
+                ry+=rest*(.006f+.009f*i/17f)*(float)Math.sin(.113*motion-i*.39);
             }
             if(!intro){
                 switch(name){
@@ -585,14 +599,31 @@ final class BlackDragonRig {
                 if(flex>0)airSpin=spin;
                 else BlackDragonTurn.pivot(mat,b.x,b.y,b.z,spin);
             }
+            // The compact spine and legs no longer force the wings closed during a dive.
+            float closed=name.startsWith("wing.")?closedWings:slim;
             if(m==Move.TAIL && name.startsWith("tail.")){
                 int i=(name.charAt(5)-48)*10+name.charAt(6)-49;
                 BlackDragonSweep.local(this.sweep,this.parentSweep,i,t);
                 Quaternionf rot=this.blend.rotationXYZ(rx,ry,rz).slerp(this.sweep,BlackDragonSweep.load(t));
                 mat.translate(b.x,b.y,b.z).rotate(rot).translate(-b.x,-b.y,-b.z);
-            }else if(slim>0){
-                Quaternionf rot=this.blend.rotationXYZ(rx,ry,rz).slerp(this.closePose[boneIndex],slim);
-                mat.translate(b.x,b.y,b.z).rotate(rot).translate(-b.x,-b.y,-b.z);
+            }else if(closed>0 || curve>0){
+                Quaternionf rot=blend.rotationXYZ(rx,ry,rz).slerp(closePose[boneIndex],closed);
+                mat.translate(b.x,b.y,b.z);
+                if(curve>0){
+                    // Pelvis follows through. The lumbar links unwind it by the
+                    // chest, then the neck leads the next change in heading.
+                    float lateral=0,nod=0;
+                    switch(name){
+                        case "pelvis" -> {lateral=steer;nod=-lumbarLag;}
+                        case "spine.01" -> {lateral=-.46f*steer;nod=.43f*lumbarLag;}
+                        case "spine.02" -> {lateral=-.54f*steer;nod=.57f*lumbarLag+.21f*lead;}
+                        case "neck.01","neck.02","neck.03" -> {lateral=-.22f*steer;nod=.22f*lead;}
+                        case "neck.04","neck.05" -> {lateral=.17f*steer;nod=-.11f*lead;}
+                        case "head" -> {lateral=.32f*steer;nod=-.28f*lead;}
+                    }
+                    if(lateral!=0 || nod!=0)mat.rotateZ(curve*lateral).rotateY(curve*nod);
+                }
+                mat.rotate(rot).translate(-b.x,-b.y,-b.z);
             }else if(rx!=0||ry!=0||rz!=0)mat.translate(b.x,b.y,b.z).rotateXYZ(rx,ry,rz).translate(-b.x,-b.y,-b.z);
             if(cast!=null)cast.apply(name,mat);
             else if(flex>0)air.joint(mat,name,b.x,b.y,b.z,airSpin);
@@ -602,7 +633,14 @@ final class BlackDragonRig {
                 this.footing.apply(name,mat,b.x,b.y,b.z,sign,terrain,sign>0?leftKnee:rightKnee,rake,planted,step,slam,stomp,pivot,motion);
             }
         }
-        if(!intro){
+        if(intro){
+            airChain.entrance(bones,clock,(float)(1-ease(clock,IMPACT+3,IMPACT+23)));
+            if(clock>=IMPACT){
+                normal.set(0,0,1);
+                clear(tailTipIndex-10,-12.94f,-2.02f,-2.80f,.43f,1);
+                clear(tailTipIndex,-7.70f,-17.02f,-3.14f,.74f,1);
+            }
+        }else{
             float pitch=LegendaryBlackDragon.pitch(m,t)*Mth.DEG_TO_RAD;
             float roll=bank*Mth.DEG_TO_RAD,cp=(float)Math.cos(pitch);
             normal.set((float)Math.sin(pitch),cp*(float)Math.sin(roll),cp*(float)Math.cos(roll));

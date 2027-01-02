@@ -20,9 +20,7 @@ final class BlackDragonStorm {
     static ShaderInstance shader;
     private static final int[][] FACES={{0,4,6,2},{1,3,7,5},{0,1,5,4},{2,6,7,3},{0,2,3,1},{4,5,7,6}};
     private static final float[] SHADE={.64f,.85f,.41f,1,.56f,.75f};
-    private static final float[] VIOLET_INNER={.78f,.24f,1f,.82f};
     private static final float[] VIOLET_OUTER={.22f,.02f,.55f,0f};
-    private static final float[] CRIMSON_INNER={1f,.18f,.12f,.88f};
     private static final float[] CRIMSON_OUTER={.45f,.01f,.05f,0f};
 
     private static double effects(){return Minecraft.getInstance().options.screenEffectScale().get();}
@@ -70,85 +68,16 @@ final class BlackDragonStorm {
         }
     }
 
-    /** Swirling abyssal maelstrom below the End island during the opening camera plunge. */
-    static void abyssVortex(PoseStack ps,MultiBufferSource out,float t){
-        if(t>=RETURN)return;
-        float fade=(float)(ease(t,6,26)*(1-ease(t,DARK-8,DARK+12)));
-        if(fade<=.01f)return;
-        VertexConsumer glow=OutsiderShaderCompat.glow(out,RenderType.lightning());
+    /** Forked flashes over open void. No surface seal or vertical extrusion. */
+    static void omen(PoseStack ps,MultiBufferSource out,float t){
         Matrix4f m=ps.last().pose();
-        for(int ring=0;ring<8;ring++){
-            float y=-8f-ring*11.5f;
-            float r=18f-ring*1.4f+1.5f*(float)Math.sin(t*.18f+ring);
-            float w=1.05f+ring*.12f;
-            double spin=t*(.065+.015*ring)*(ring%2==0?1:-1);
-            float[] c1=ring%2==0
-                    ?new float[]{.68f,.14f,.96f,.55f*fade}
-                    :new float[]{.95f,.14f,.24f,.58f*fade};
-            float[] c2=new float[]{c1[0]*.3f,c1[1]*.2f,c1[2]*.5f,0f};
-            ringQuad(glow,m,y,r,r+w,spin,24,c1,c2);
-        }
-        long flick=(long)(t/3f);
-        float[] arc={.92f,.28f,1f,.75f*fade};
-        for(int i=0;i<6;i++){
-            double a=i*Math.PI/3+t*.035;
-            float rad=11f+EffectGeometry.hash(31,i)*5f;
-            float[] start={(float)Math.cos(a)*rad,-6f,(float)Math.sin(a)*rad};
-            float[] dir={-(float)Math.cos(a)*.08f,-1f,-(float)Math.sin(a)*.08f};
-            float[] side={-(float)Math.sin(a),0,(float)Math.cos(a)};
-            EffectGeometry.crack(glow,m,start,dir,side,10,7.5f,.32f,flick*19+i,arc);
-        }
-    }
-
-    /** World-space emergence breach at launch: glowing fissures, levitating End rubble, storm bolts, and eruption column. */
-    static void omen(PoseStack ps,MultiBufferSource out,Camera camera,float yaw,float t){
-        double strength=com.sourceofmystery.cinematic.BlackDragonTimeline.omen(t);
-        double suck=implode(t);
-        double blast=eruption(t);
-        if(strength<=.005 && blast<=.005)return;
-        float alpha=(float)Math.max(strength,blast);
-        Matrix4f m=ps.last().pose();
-        // Ground void breach and counter-rotating energy seals.
-        float coreRadius=(float)(.4+5.4*ease(t,RETURN+10,LOCK+10))*(float)(1-.62*suck)*(float)(1-ease(t,RISE+2,RISE+14));
-        if(coreRadius>.25f){
-            VertexConsumer voidBuf=EffectGeometry.voidBuffer(out);
-            int segs=24;
-            for(int i=0;i<segs;i++){
-                double a0=i*Math.PI*2/segs,a1=(i+1)*Math.PI*2/segs;
-                float r0=coreRadius*(.88f+.12f*(float)Math.sin(i*3+t*.25));
-                float r1=coreRadius*(.88f+.12f*(float)Math.sin((i+1)*3+t*.25));
-                EffectGeometry.voidQuad(voidBuf,m,new float[]{0,.12f,0},
-                        new float[]{(float)Math.cos(a0)*r0,.12f,(float)Math.sin(a0)*r0},
-                        new float[]{(float)Math.cos(a1)*r1,.12f,(float)Math.sin(a1)*r1},
-                        new float[]{0,.12f,0});
-            }
-        }
-        VertexConsumer glow=OutsiderShaderCompat.glow(out,RenderType.lightning());
-        float pinch=(float)(1-.58*suck);
-        if(strength>.01){
-            float outerR=(6.5f+6.5f*(float)ease(t,RETURN+15,QUAKE+30))*pinch;
-            float innerR=outerR*.56f;
-            ringQuad(glow,m,.16f,outerR,outerR+.75f,t*.032,36,
-                    new float[]{VIOLET_INNER[0],VIOLET_INNER[1],VIOLET_INNER[2],.72f*(float)strength},VIOLET_OUTER);
-            ringQuad(glow,m,.20f,innerR,innerR+.52f,-t*.055,32,
-                    new float[]{CRIMSON_INNER[0],CRIMSON_INNER[1],CRIMSON_INNER[2],.78f*(float)strength},CRIMSON_OUTER);
-            long seed=1700L+(long)(t/4f);
-            float crackLen=(float)(4.5+9.5*ease(t,QUAKE-10,LOCK+15))*pinch;
-            float[] crackCol={.94f,.24f,.58f,.78f*(float)strength};
-            for(int i=0;i<10;i++){
-                double a=i*Math.PI/5+EffectGeometry.hash(97,i)*.35;
-                float[] dir={(float)Math.cos(a),0,(float)Math.sin(a)};
-                float[] side={-dir[2],0,dir[0]};
-                EffectGeometry.crack(glow,m,new float[]{dir[0]*1.5f,.18f,dir[2]*1.5f},
-                        dir,side,6,crackLen/6f,.18f,seed*13+i,crackCol);
-            }
-        }
         // Vertical storm lightning bolts striking the breach on flash peaks.
         float bolt=(float)(pulse(t,QUAKE+8,QUAKE+10,QUAKE+11,QUAKE+17)
                 +pulse(t,LOCK+8,LOCK+10,LOCK+11,LOCK+18)
                 +pulse(t,RISE-7,RISE-4,RISE-3,RISE+3)
                 +.9*pulse(t,RISE+1,RISE+3,RISE+4,RISE+10));
         if(bolt>.04f){
+            VertexConsumer glow=OutsiderShaderCompat.glow(out,RenderType.lightning());
             long strikeSeed=(long)(t/2f)*41L;
             float[] boltCol={.88f,.58f,1f,Math.min(1f,bolt*.95f)};
             float[] coreCol={1f,.72f,.86f,Math.min(1f,bolt)};
@@ -161,66 +90,12 @@ final class BlackDragonStorm {
                         new float[]{0,0,1},12,6.3f,.20f,strikeSeed+99L,coreCol);
             }
         }
-        // Eruption energy column & ground shockwave ring when the dragon tears upward.
-        if(blast>.01){
-            float ringR=3f+34f*(float)ease(t,RISE+2,SPIRAL+10);
-            ringQuad(glow,m,.28f,ringR,ringR+2.4f,t*.09,40,
-                    new float[]{1f,.22f,.32f,.85f*(float)blast},CRIMSON_OUTER);
-            float colR=3.2f*(float)(1-.45*ease(t,RISE+6,SPIRAL+12));
-            float colH=64f*(float)ease(t,RISE+1,RISE+12);
-            float[] topCol={.65f,.18f,1f,0f};
-            float[] botCol={1f,.24f,.35f,.62f*(float)blast};
-            int sides=16;
-            for(int i=0;i<sides;i++){
-                double a0=i*Math.PI*2/sides+t*.12,a1=(i+1)*Math.PI*2/sides+t*.12;
-                float x0=(float)Math.cos(a0)*colR,z0=(float)Math.sin(a0)*colR;
-                float x1=(float)Math.cos(a1)*colR,z1=(float)Math.sin(a1)*colR;
-                EffectGeometry.glowQuad(glow,m,new float[]{x0,0,z0},new float[]{x1,0,z1},
-                        new float[]{x1*1.4f,colH,z1*1.4f},new float[]{x0*1.4f,colH,z0*1.4f},botCol,topCol);
-            }
-        }
-        // Levitating End-stone chunks rising out of the fractured ground around launch.
-        if(t>=QUAKE-15 && t<SPIRAL+15){
-            double lift=ease(t,QUAKE-10,RISE-2);
-            double burst=t<RISE+2?0:ease(t,RISE+2,SPIRAL+15);
-            if(lift>.01 && burst<.99){
-                var sprite=Minecraft.getInstance().getBlockRenderer().getBlockModelShaper()
-                        .getParticleIcon(Blocks.END_STONE.defaultBlockState());
-                var vc=out.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
-                int blockAlpha=(int)(255*(1-burst));
-                for(int i=0;i<26;i++){
-                    double a=i*2.399963+t*(.016+.003*(i%4));
-                    double baseR=5.5+(i%7)*1.45;
-                    double rad=baseR*(1-.62*suck)+burst*(14+i%8);
-                    double y=(.3+(.8+i%6)*1.65*lift)+.45*Math.sin(t*.13+i)+burst*(10+(i%5)*4.2);
-                    float size=(float)((.24+(i%5)*.065)*Math.min(1,lift*2)*(1-burst));
-                    if(size<=.02f)continue;
-                    ps.pushPose();
-                    ps.translate(Math.cos(a)*rad,y,Math.sin(a)*rad);
-                    ps.mulPose(Axis.YP.rotation((float)a+t*.04f));
-                    ps.mulPose(Axis.XP.rotation(.4f*i+t*(.03f+.012f*(i%4))));
-                    var pose=ps.last().pose();
-                    for(int f=0;f<6;f++){
-                        int l=(int)(SHADE[f]*215);
-                        for(int k=0;k<4;k++){
-                            int v=FACES[f][k];
-                            vc.vertex(pose,(v&1)==0?-size:size,(v&2)==0?-size*.78f:size*.78f,(v&4)==0?-size:size)
-                                    .color(l,l,(int)(l*.95),blockAlpha)
-                                    .uv(k==0||k==3?sprite.getU0():sprite.getU1(),k<2?sprite.getV0():sprite.getV1())
-                                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
-                                    .normal(0,1,0).endVertex();
-                        }
-                    }
-                    ps.popPose();
-                }
-            }
-        }
     }
 
     /** Wingtip and tail helical ribbons during the ascent spiral and corkscrew dive. */
     static void trails(PoseStack ps,MultiBufferSource out,Vec3 eye,Vec3[] left,Vec3[] right,Vec3[] tail,int count,float t){
         if(count<2)return;
-        float fade=(float)(ease(t,RISE+2,RISE+8)*(1-ease(t,IMPACT,IMPACT+14)));
+        float fade=(float)(ease(t,SPIRAL-5,SPIRAL+4)*(1-ease(t,IMPACT,IMPACT+14)));
         if(fade<=.02f)return;
         VertexConsumer glow=OutsiderShaderCompat.glow(out,RenderType.lightning());
         Matrix4f m=ps.last().pose();

@@ -11,7 +11,8 @@ import static com.sourceofmystery.cinematic.BlackDragonCombatMotion.*;
 public record BlackDragonStance(float weight,float sink,float lumbar,float thorax,float look) {
     public static BlackDragonStance landing(float clock,float look){
         float load=settle(clock)+(float)(.11*pulse(clock-BELLOW,-21,-7,-7,1)
-                -.13*pulse(clock-BELLOW,0,6,12,34));
+                -.13*pulse(clock-BELLOW,0,6,12,34)
+                -.14*resonance(clock-BELLOW-2));
         return low(plant(clock),load,look);
     }
     public static BlackDragonStance combat(Move m,float t){

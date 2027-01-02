@@ -34,20 +34,19 @@ final class BlackDragonWings {
         boolean intro=entrance && air>0;
         // The axial spin is a body rotation, not 360 degrees of bending at the shoulder.
         if(intro)bank=0;
-        float hold=intro?threat(clock):0;
         float phase=intro?(clock-RISE-13)/23f:(t-8)/24f;
         float idle=(float)Math.sin(clock*.079f);
         float glide=intro?0f:
                 m==Move.CROSS?com.sourceofmystery.cinematic.BlackDragonFlight.fire(m,t):0;
         float inside=entrance?0:air*Math.max(-1,Math.min(1,side*bank/47f));
-        float dive=intro?(float)(.91*(1-ease(clock,RISE+5,RISE+17))
-                +fold(clock)):
+        // Folded ascent uses the rig's closed pose. Unfurl once, then hold a loaded glide.
+        float dive=intro?0:
                 m.swoop()?(float)(ease(m.passTime(t),28,43)*(1-ease(m.passTime(t),56,69))):0;
         float brake=intro?(float)ease(clock,IMPACT-4,IMPACT-1):
                 m.airborne()?(float)ease(t,m.duration-29,m.duration-10):0;
         float takeoff=m.airborne()?(float)(ease(t,0,8)*(1-ease(t,8,17))):0;
         // Hold an extended glide along the lane and power out on the climb.
-        float amplitude=(1-.83f*glide-.85f*dive)*(1-.90f*hold);
+        float amplitude=intro?0:(1-.83f*glide-.85f*dive);
         phase+=side*(.012f+.0013f*bank);
         // The lowered wing shortens its stroke and sweeps back. The high
         // wing carries more load. Delay the load through the outer fingers.
@@ -61,23 +60,22 @@ final class BlackDragonWings {
         float follow=entrance?0:wing(m,t-2);
         if(!entrance)strike+=wing(m,t);
         float rest=-.105f+.124f*idle+.034f*(float)Math.sin(clock*.20f)+strike+takeoff*.24f;
-        float lift=mix(mix(beat,-.16f,hold),.04f,brake);
+        float lift=mix(intro?-.16f-.14f*(float)ease(clock,DIVE-4,IMPACT-4):beat,.04f,brake);
         // Independent humerus, elbow and wrist timing instead of a rigid wing tilt.
         float land=entrance?flare(clock):0;
-        float fold=entrance?fold(clock):0;
         float spread=entrance?(float)pulse(clock,IMPACT-4,IMPACT-1,IMPACT+3,IMPACT+14):0;
-        root=mix(rest,lift,air)-.19f*crush+.48f*fold+.16f*land+side*(.11f*turn-.0038f*bank);
-        elbow=air*(key(phase-.036f,3)*amplitude-.20f*dive+.13f*brake)+.048f*idle-.08f*crush+.29f*fold-.31f*land-.16f*inside+.53f*follow+.11f*load;
-        sweep=air*(key(phase-.038f,2)*amplitude+.45f*dive-.30f*brake)+.08f*idle+.23f*crush+.62f*fold-.44f*land-.31f*hold+.17f*inside-.68f*follow+.32f*load;
-        wrist=air*(mix(.69f,key(phase-.072f,4),amplitude)-.48f*dive+.14f*brake)-.44f*fold+.57f*spread+.20f*hold-.19f*inside-.13f*load+(entrance?0:.51f*wing(m,t-3.5f));
+        root=mix(rest,lift,air)-.19f*crush+.16f*land+side*(.11f*turn-.0038f*bank);
+        elbow=air*(key(phase-.036f,3)*amplitude-.20f*dive+.13f*brake)+.048f*idle-.08f*crush-.31f*land-.16f*inside+.53f*follow+.11f*load;
+        sweep=air*(key(phase-.038f,2)*amplitude+.45f*dive-.30f*brake)+.08f*idle+.23f*crush-.44f*land-(intro?.26f:0)*air+.17f*inside-.68f*follow+.32f*load;
+        wrist=air*(mix(.69f,key(phase-.072f,4),amplitude)-.48f*dive+.14f*brake)+.57f*spread+(intro?.20f:0)*air-.19f*inside-.13f*load+(entrance?0:.51f*wing(m,t-3.5f));
         web=.22f*elbow+.09f*(float)Math.sin(clock*.12f);
-        fan=.066f*idle+air*(.24f*dive+.11f*key(phase-.12f,2))-.1f*crush-.23f*fold+.16f*spread;
+        fan=.066f*idle+air*(.24f*dive+(intro?0:.11f*key(phase-.12f,2)))-.1f*crush+.16f*spread;
         drive=air*(1-brake)*amplitude*key(phase-.09f,1);
         for(int i=0;i<5;i++){
             float lag=phase-.12f-.041f*i-.008f*i*load;
             rays[i]=.054f*(float)Math.sin(clock*.12f-.57f*i)
                     +air*(.074f+amplitude*.19f*(key(lag,1)-beat))
-                    +(entrance?.12f*flare(clock-i*.72f)-.10f*fold(clock-i*.61f):.13f*wing(m,t-4-i*.84f));
+                    +(entrance?.12f*flare(clock-i*.72f):.13f*wing(m,t-4-i*.84f));
         }
     }
 }

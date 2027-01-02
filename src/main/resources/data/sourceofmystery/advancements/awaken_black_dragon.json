@@ -1,0 +1,23 @@
+{
+  "parent": "sourceofmystery:root",
+  "display": {
+    "title": {
+      "translate": "advancements.sourceofmystery.awaken_black_dragon.title"
+    },
+    "description": {
+      "translate": "advancements.sourceofmystery.awaken_black_dragon.description"
+    },
+    "icon": {
+      "item": "minecraft:dragon_head"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "witnessed_arrival": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

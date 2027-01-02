@@ -52,7 +52,15 @@ void main(){
     frame+=(kick+.28*beat)*Lens.z*vec2(5.3*sin((t+pre)*77.),4.8*cos((t+pre)*61.));
     vec2 raw=vec2(836.,470.)+frame/(.963+.105*advance+.038*kick);
     float side=sign(raw.x-836.);
-    vec2 p=vec2(836.-abs(raw.x-836.),raw.y);
+    // Eyes sit on the flanks of a broad muzzle. Project both sockets into
+    // their own local coordinates before moving the lids and the pupils.
+    float lateral=abs(raw.x-836.);
+    float socket=(lateral-485.)/230.;
+    float recede=smoothstep(.0,1.18,socket);
+    float depth=1.+.22*recede;
+    vec2 p=vec2(450.-socket*272.*(1.+.13*recede),
+                486.+(raw.y-486.)*depth*1.12-22.*socket);
+    float muzzle=smoothstep(126.,298.,lateral);
     float u=clamp((p.x-165.)/560.,0.,1.);
     float end=side<0.?597.:609.;
     float top=arc(u,359.,365.,436.,end);
@@ -88,7 +96,8 @@ void main(){
     float radius=clamp(dot(q/vec2(282.,165.),q/vec2(282.,165.)),0.,1.);
     float z=sqrt(1.-radius);
     float focus=smoothstep(.155,.46,t);
-    q.x-=(focus*13.-9.)*z;
+    q.x-=(focus*8.-6.)*z;
+    q.x*=1.11;
     q.y+=(-8.+10.*focus)*z;
     q.x*=1.+(.21*focus-.48*(1.-focus))*exp(-sq(q.x/57.));
     vec2 iris=center+q;
@@ -109,6 +118,7 @@ void main(){
     float emberAura=max(wake,preGlow*(.22+.38*pre+.65*beat));
     c+=vec3(1.,.044,.003)*halo*emberAura*(cloud*cloud*.28+(kick+.42*beat*preGlow)*(.48+beam*.96));
     c+=vec3(1.8,.32,.065)*emberAura*(flecks(v,driftTime,1.)+flecks(v+2.,driftTime,1.9))*halo;
+    c*=muzzle;
     c*=1.-smoothstep(1.27,1.50,t);
     c*=1.-smoothstep(.88,1.,abs(screen.x));
     fragColor=vec4(c,1.);

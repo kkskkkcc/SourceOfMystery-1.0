@@ -407,6 +407,9 @@ public class BlackDragonGameTests {
             BlackDragonPacket.encode(packet,buf);
             h.assertTrue(packet.equals(BlackDragonPacket.decode(buf)),"timeline sync");
         }finally{buf.release();}
+        h.assertTrue(BlackDragonTimeline.DROP-BlackDragonTimeline.PULLBACK==40
+                && BlackDragonTimeline.descent(BlackDragonTimeline.DROP)==0
+                && BlackDragonTimeline.descent(BlackDragonTimeline.DARK)==1,"back portrait and fall");
         h.assertTrue(BlackDragonTimeline.EYES-BlackDragonTimeline.DARK==40 &&
                 BlackDragonTimeline.QUAKE-BlackDragonTimeline.RETURN==60 &&
                 BlackDragonTimeline.LOCK-BlackDragonTimeline.QUAKE==60,"timing");
@@ -443,25 +446,29 @@ public class BlackDragonGameTests {
                 && BlackDragonTimeline.wake(BlackDragonTimeline.IMPACT)==0,"dive afterimage lifetime");
         for(boolean intro:new boolean[]{true,false}){
             h.assertTrue(BlackDragonTimeline.voice(-6,intro)==0 && BlackDragonTimeline.voice(0,intro)==1
-                    && BlackDragonTimeline.voice(intro?99:39,intro)==0,"roar attack and release");
+                    && BlackDragonTimeline.voice(intro?BlackDragonTimeline.END-BlackDragonTimeline.BELLOW:39,intro)==0,"roar attack and release");
         }
-        for(int t=1;t<=75;t++)h.assertTrue(BlackDragonTimeline.voice(t,true)<=BlackDragonTimeline.voice(t-1,true),"second cry");
+        for(int t=1;t<=BlackDragonTimeline.END-BlackDragonTimeline.BELLOW;t++)h.assertTrue(BlackDragonTimeline.voice(t,true)<=BlackDragonTimeline.voice(t-1,true),"second cry");
         var idle=BlackDragonStance.combat(LegendaryBlackDragon.Move.REST,0);
         var end=BlackDragonStance.landing(BlackDragonTimeline.END,.28f);
         h.assertTrue(idle.equals(end) && idle.weight()==1,"stand-up on handoff");
         h.assertTrue(idle.point(Vec3.ZERO,0,7.82,11.23).y<15,"resting head too high");
         for(int t=BlackDragonTimeline.IMPACT;t<=BlackDragonTimeline.END;t++)
             h.assertTrue(BlackDragonStance.landing(t,0).weight()==1,"left ground after landing");
-        h.assertTrue(BlackDragonTimeline.fold(BlackDragonTimeline.DIVE+8)>.9 && BlackDragonTimeline.flare(BlackDragonTimeline.IMPACT-1)>.9
+        h.assertTrue(BlackDragonTimeline.fold(align)==1 && BlackDragonTimeline.fold(dive+8)==0 && BlackDragonTimeline.flare(BlackDragonTimeline.IMPACT-1)>.9
                 && BlackDragonTimeline.settle(BlackDragonTimeline.IMPACT+2)>.9,"fold, flare and compression");
         int hit=BlackDragonTimeline.IMPACT;
         h.assertTrue(BlackDragonTimeline.threat(BlackDragonTimeline.DIVE-5)>.98
                 && hit-BlackDragonTimeline.DIVE==12 && BlackDragonTimeline.plunge(hit-1)<.94
                 && BlackDragonTimeline.impactKick(-.01)==0 && BlackDragonTimeline.impactKick(0)>.5
                 && BlackDragonTimeline.impactKick(14)==0,"hang, fast contact and recoil");
-        h.assertTrue(BlackDragonTimeline.corkscrew(dive)==0 && BlackDragonTimeline.corkscrew(hit)==1
+        for(int t=align;t<=hit;t++)
+            h.assertTrue(BlackDragonTimeline.revolution(t)==1 && BlackDragonTimeline.spiralRadius(t)==0
+                    && (t<align+9 || BlackDragonTimeline.fold(t)==0)
+                    && (t>hit-3 || BlackDragonTimeline.streamlined(t)==1),"roll, fold or limb spread during dive");
+        h.assertTrue(BlackDragonTimeline.fold(hit)==0
                 && BlackDragonTimeline.streamlined(dive+4)==1 && BlackDragonTimeline.streamlined(hit)==0
-                && BlackDragonTimeline.plunge(dive+3)>.17 && BlackDragonTimeline.cloud(hit)==1,"spiral slam");
+                && BlackDragonTimeline.plunge(dive+3)>.17 && BlackDragonTimeline.cloud(hit)==1,"open-wing slam");
         double rest=idle.point(Vec3.ZERO,0,7.82,11.23).y;
         for(int tick=hit;tick<=BlackDragonTimeline.OPEN+6;tick++){
             var low=BlackDragonStance.landing(tick,BlackDragonTimeline.landingLook(tick));
@@ -472,7 +479,10 @@ public class BlackDragonGameTests {
                 && BlackDragonTimeline.crouch(hit+51)==0 && BlackDragonTimeline.landingLook(BlackDragonTimeline.END)==.28f,"recovery");
         h.assertTrue(BlackDragonTimeline.cloud(hit+4)==1 && BlackDragonTimeline.BELLOW-hit==32
                 && BlackDragonTimeline.cloud(BlackDragonTimeline.CLEAR)==0
-                && BlackDragonTimeline.voice(42,true)==0,"short impact and single release");
+                && BlackDragonTimeline.voice(42,true)>.8f
+                && BlackDragonTimeline.voice(104,true)>.5f
+                && BlackDragonTimeline.landingLook(hit+32+94)<.13f
+                && BlackDragonTimeline.END-BlackDragonTimeline.BELLOW==115,"sustain the 5.25 s call and settle");
         for(int tick=BlackDragonTimeline.RELEASE;tick<=BlackDragonTimeline.END;tick++)
             h.assertTrue(BlackDragonTimeline.free(tick),"camera re-locked after emergence");
         for(var m:LegendaryBlackDragon.Move.values())if(m.airborne()){
@@ -527,9 +537,12 @@ public class BlackDragonGameTests {
         h.assertTrue(BlackDragonTimeline.roarBlast(BlackDragonTimeline.BELLOW)==0
                 && BlackDragonTimeline.roarBlast(BlackDragonTimeline.BELLOW+2)>.9
                 && BlackDragonTimeline.roarBlast(BlackDragonTimeline.BELLOW+24)==0,"roar sonic blast");
-        h.assertTrue(BlackDragonTimeline.titleAlpha(BlackDragonTimeline.BELLOW)==0
-                && BlackDragonTimeline.titleAlpha(BlackDragonTimeline.BELLOW+12)>.9
-                && BlackDragonTimeline.titleAlpha(BlackDragonTimeline.END)==0,"title reveal envelope");
+        for(int degrees=0;degrees<360;degrees+=15){
+            var coast=BlackDragonTimeline.offshore(new net.minecraft.world.phys.Vec3(29.5,63,-16.5),degrees);
+            h.assertTrue(Math.abs(coast.horizontalDistance()-116)<.001,"breach must be outside the main island");
+        }
+        h.assertTrue(BlackDragonTimeline.inbound(BlackDragonTimeline.RELEASE)==0
+                && BlackDragonTimeline.inbound(BlackDragonTimeline.DIVE)==1,"cross the rim only aloft");
         h.succeed();
     }
 }

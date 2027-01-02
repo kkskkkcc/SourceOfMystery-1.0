@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.*;
 import net.minecraft.core.particles.*;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.*;
@@ -34,7 +33,7 @@ import static com.sourceofmystery.cinematic.BlackDragonTimeline.*;
 public final class BlackDragonDirector {
     private static final ResourceLocation CLOUD=new ResourceLocation("sourceofmystery","textures/effect/weather/normal_cloud.png");
     private static final int[] TIMES={
-            0,DARK,EYES,RETURN,
+            DARK-100,DARK,EYES,RETURN,
             RISE-2,SPIRAL,IMPACT-40,DIVE-8,
             IMPACT,IMPACT,OPEN,BELLOW-20,
             BELLOW,BELLOW
@@ -76,7 +75,29 @@ public final class BlackDragonDirector {
     private static boolean hud,owned,prepared;
     private static float time,clock,fov;
     private static int cue,heartbeat;
-    private static Vec3 radial,side,launch,initialLook;
+    private static Vec3 launch,initialLook,openingBack;
+    private static Vec3 dropOrigin;
+    private static float openingPitch,openingFov;
+    private static boolean showBack;
+    private static double rockTop,rockBottom;
+    // Only sample the column once. Hide the inside of solid terrain without
+    // moving the camera off its vertical track or drawing a tunnel effect.
+    private static void traceIsland(Vec3 origin){
+        var pos=new net.minecraft.core.BlockPos.MutableBlockPos();
+        rockTop=Double.NEGATIVE_INFINITY;
+        rockBottom=Double.POSITIVE_INFINITY;
+        for(int y=Mth.floor(origin.y);y>=world.getMinBuildHeight();y--){
+            pos.set(Mth.floor(origin.x),y,Mth.floor(origin.z));
+            if(!world.getBlockState(pos).canOcclude())continue;
+            rockTop=Math.max(rockTop,y+1);
+            rockBottom=y;
+        }
+    }
+    private static double rockVeil(){
+        if(dropOrigin==null || rockTop<rockBottom)return 0;
+        double y=cam.getY();
+        return (1-ease(y,rockTop+.35,rockTop+2.1))*ease(y,rockBottom-18,rockBottom-5);
+    }
     private record Shot(Vec3 pos,float yaw,float pitch,float bank,float flight,float bend,float crush,float roar){}
     private static Shot shot;
     private static boolean locked(){return world!=null && !free(time);}
@@ -97,14 +118,15 @@ public final class BlackDragonDirector {
         trailCount=0; lastTrailTime=-1;
         while(cue<TIMES.length && TIMES[cue]<p.tick()-2)cue++;
         cam=new Marker(EntityType.MARKER,world);
-        radial=horizontal(p.landing()).normalize();
-        if(radial.lengthSqr()<.001)radial=new Vec3(0,0,1);
-        side=new Vec3(-radial.z,0,radial.x);
-        launch=p.landing();
+        launch=offshore(p.landing(),p.yaw());
         initialLook=mc.player.getLookAngle();
+        openingPitch=mc.player.getXRot();
+        openingFov=mc.options.fov().get();
+        openingBack=Vec3.directionFromRotation(0,mc.player.getYRot()).scale(-1);
+        dropOrigin=null;
+        showBack=false;
         mc.getMusicManager().stopPlaying();
     }
-    private static Vec3 horizontal(Vec3 v){return new Vec3(v.x,0,v.z);}
     private static void release(){
         if(!owned)return;
         var mc=Minecraft.getInstance();owned=false;
@@ -173,15 +195,16 @@ public final class BlackDragonDirector {
     private static Shot dragon(float t){
         Vec3 ground=scene.landing();
         if(t<IMPACT){
-            // Both passes share a vertical spine above the crater, carving a gentle helix before the dive.
-            double rise=-142+180*ascent(t)+40*ease(t,RISE+6,ALIGN);
+            // The lower ascent is entirely offshore. Bank inward only after clearing the rim.
+            double rise=-142+191*ascent(t)+43*ease(t,RISE+6,ALIGN);
             double altitude=rise*(1-plunge(t));
             double radius=spiralRadius(t);
             double theta=Math.toRadians(scene.yaw())+2.5*Math.PI*revolution(t);
-            Vec3 pos=launch.add(Math.cos(theta)*radius,altitude,Math.sin(theta)*radius);
-            float roll=(float)(1080*(revolution(t)-1)+360*corkscrew(t));
+            Vec3 pos=launch.lerp(ground,inbound(t)).add(Math.cos(theta)*radius,altitude,Math.sin(theta)*radius);
+            float roll=(float)(1080*(revolution(t)-1));
             float arch=(float)(.35+.36*ease(t,ALIGN,DIVE));
-            return new Shot(pos,scene.yaw(),verticalPitch(t),roll,1-plant(t),
+            float pitch=verticalPitch(t);
+            return new Shot(pos,scene.yaw(),pitch,roll,1-plant(t),
                     arch,settle(t),(float)(.19*pulse(t,ALIGN,ALIGN+6,ALIGN+10,DIVE)));
         }
         return new Shot(ground,scene.yaw(),0,0,0,landingLook(t),settle(t),voice(t-BELLOW,true));
@@ -189,22 +212,28 @@ public final class BlackDragonDirector {
     private static void camera(Minecraft mc,float t){
         Vec3 eye=mc.player.getEyePosition();
         if(t<RETURN){
-            double u=ramp(t,0,DARK);
-            Vec3 start=launch.add(radial.scale(42)).add(side.scale(-24)).add(0,62,0);
-            Vec3 rim=launch.add(radial.scale(18)).add(side.scale(8)).add(0,20,0);
-            Vec3 abyss=launch.add(radial.scale(5)).add(0,-96,0);
-            Vec3 at=u<.52?start.lerp(rim,ease(u,0,.52)):rim.lerp(abyss,Math.pow(ramp(u,.52,1),1.65));
-            Vec3 look=u<.52
-                    ?launch.add(0,4-16*ease(u,0,.52),0)
-                    :at.add(radial.scale(-12*(1-ease(u,.52,1)))).add(0,-34+14*ease(u,.75,1),0);
-            double lens=64-8*pulse(u,.15,.45,.52,.70)+26*Math.pow(ramp(u,.52,1),1.6);
-            aim(at,look,lens);return;
+            // Track the player's back for the full portrait. Freeze X/Z at the start of the drop.
+            double pull=ease(t,0,PULLBACK);
+            Vec3 head=mc.player.getEyePosition(mc.getFrameTime());
+            Vec3 back=head.add(openingBack.scale(3.45)).add(0,.17,0);
+            if(t>=DROP && dropOrigin==null){
+                dropOrigin=back;
+                traceIsland(back);
+            }
+            double fall=descent(t);
+            Vec3 at=dropOrigin==null?head.lerp(back,pull):dropOrigin.add(0,-(Math.max(0,dropOrigin.y)+96)*fall,0);
+            double pitch=Mth.lerp(pull,Mth.clamp(openingPitch,-89.99f,89.99f),14.2)-31*ease(t,DROP,DROP+22)-40*ease(t,DROP+22,DARK);
+            double lens=Mth.lerp(pull,openingFov,57)+22*fall;
+            showBack=pull*3.45>.43 && t<DARK;
+            aim(at,at.add(openingBack.scale(-1)).add(0,-Math.tan(Math.toRadians(pitch)),0),lens);
+            return;
         }
         // Keep the real player camera at eye height; align onto the breach, then track the initial eruption.
         Vec3 breach=launch.add(0,14,0);
         Vec3 target=breach;
         if(shot!=null && t>=RISE){
-            Vec3 rising=shot.pos.add(0,8,0);
+            Vec3 rising=shot.pos.add(0,10,0);
+            if(rising.y<breach.y)rising=new Vec3(rising.x,breach.y,rising.z);
             double track=ease(t,RISE,RELEASE);
             target=breach.lerp(rising,track);
         }
@@ -245,23 +274,15 @@ public final class BlackDragonDirector {
     @SubscribeEvent public static void draw(RenderLevelStageEvent e){
         if(world==null||e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES||OutsiderShaderCompat.shadowPass())return;
         if(time>=RETURN && time<CLEAR)
-            BlackDragonStorm.sky(e.getCamera(),time,scene.landing(),shot==null?null:shot.pos);
+            BlackDragonStorm.sky(e.getCamera(),time,launch,shot==null?null:shot.pos);
         var ps=e.getPoseStack();var out=Minecraft.getInstance().renderBuffers().bufferSource();
         Vec3 eye=e.getCamera().getPosition();
-        if(time<RETURN){
+        if(time>=RETURN && time<SPIRAL+16){
             ps.pushPose();
             try{
                 Vec3 toLaunch=launch.subtract(eye);
                 ps.translate(toLaunch.x,toLaunch.y,toLaunch.z);
-                BlackDragonStorm.abyssVortex(ps,out,time);
-                out.endBatch();
-            }finally{ps.popPose();}
-        }else if(time<SPIRAL+16){
-            ps.pushPose();
-            try{
-                Vec3 toLaunch=launch.subtract(eye);
-                ps.translate(toLaunch.x,toLaunch.y,toLaunch.z);
-                BlackDragonStorm.omen(ps,out,e.getCamera(),scene.yaw(),time);
+                BlackDragonStorm.omen(ps,out,time);
                 out.endBatch();
             }finally{ps.popPose();}
         }
@@ -407,7 +428,7 @@ public final class BlackDragonDirector {
     }
     @SubscribeEvent public static void name(RenderNameTagEvent e){if(locked())e.setResult(Event.Result.DENY);}
     @SubscribeEvent(priority=EventPriority.HIGHEST) public static void player(RenderPlayerEvent.Pre e){
-        if(world!=null && time<RETURN && e.getEntity()==Minecraft.getInstance().player)e.setCanceled(true);
+        if(world!=null && time<RETURN && !showBack && e.getEntity()==Minecraft.getInstance().player)e.setCanceled(true);
     }
     @SubscribeEvent public static void overlay(RenderGuiOverlayEvent.Pre e){if(world!=null && (time<RETURN+6 || locked()))e.setCanceled(true);}
     private static double facingShot(){
@@ -447,7 +468,7 @@ public final class BlackDragonDirector {
         return scene.landing().add(LegendaryBlackDragon.forward(scene.yaw()).scale(14)).add(0,3,0);
     }
     static Vec3 roarPosition(){
-        if(world==null || shot==null || time<BELLOW || time>=BELLOW+ROAR_END)return null;
+        if(world==null || shot==null || time<BELLOW || time>=BELLOW+PRESSURE_END)return null;
         return com.sourceofmystery.cinematic.BlackDragonStance.landing(time,shot.bend).point(shot.pos,shot.yaw,7.82,11.23);
     }
     static float roarAge(){return time-BELLOW;}
@@ -460,10 +481,9 @@ public final class BlackDragonDirector {
         double age=time-IMPACT;
         double kick=impactKick(age);
         if(age>=0)a+=2.65*Math.exp(-age*.20);
-        float diveRoll=time<RETURN?(float)(3.8*Math.sin(time*.068)*pulse(time,8,35,DARK-15,DARK)):0;
         e.setYaw(e.getYaw()+(float)(scale*(a*Math.sin(time*1.85)+1.3*kick)));
         e.setPitch(e.getPitch()+(float)(scale*(a*Math.cos(time*2.42)*.83+6.8*kick)));
-        e.setRoll(e.getRoll()+(float)(scale*(diveRoll+a*Math.sin(time*1.37)*.86-3.25*kick)));
+        e.setRoll(e.getRoll()+(float)(scale*(a*Math.sin(time*1.37)*.86-3.25*kick)));
     }
     @SubscribeEvent public static void veil(RenderGuiEvent.Post e){
         if(world==null)return;
@@ -472,7 +492,7 @@ public final class BlackDragonDirector {
             BlackDragonStorm.lens(g,w,h,time,facingShot());
         float t=time;
         if(t<RETURN){
-            float dark=(float)ease(t,64,DARK);
+            float dark=(float)Math.max(rockVeil(),ease(t,DARK-19,DARK));
             if(dark>0)g.fillGradient(0,0,w,h,((int)(dark*255)<<24)|0x020107,((int)(Math.sqrt(dark)*255)<<24)|0x010002);
             if(t>=DARK)BlackDragonGaze.render(g,t-EYES,w,h);
         }else{
@@ -486,26 +506,6 @@ public final class BlackDragonDirector {
         if(bars>0){
             g.fill(0,0,w,bars,0xff000000);
             g.fill(0,h-bars,w,h,0xff000000);
-        }
-        double title=titleAlpha(t);
-        if(title>.03){
-            var mc=Minecraft.getInstance();
-            int alpha=(int)(title*255);
-            int y=Math.max(22,(int)(h*.14f));
-            int span=(int)(110*ease(t,BELLOW+2,BELLOW+14));
-            int lineCol=(alpha<<24)|0xc41c3b;
-            if(span>4){
-                g.fill(w/2-span,y+12,w/2+span,y+13,lineCol);
-            }
-            Component epithet=Component.translatable("cinematic.sourceofmystery.black_dragon.epithet");
-            g.drawCenteredString(mc.font,epithet,w/2,y,(alpha<<24)|0xd4b6ff);
-            Component name=Component.translatable("entity.sourceofmystery.legendary_black_dragon");
-            var pose=g.pose();
-            pose.pushPose();
-            pose.translate(w/2f,y+18f,0);
-            pose.scale(1.65f,1.65f,1f);
-            g.drawCenteredString(mc.font,name,0,0,(alpha<<24)|0xf8e7ff);
-            pose.popPose();
         }
     }
 }

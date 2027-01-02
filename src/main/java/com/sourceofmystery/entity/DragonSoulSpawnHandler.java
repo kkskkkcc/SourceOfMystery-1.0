@@ -2,6 +2,7 @@ package com.sourceofmystery.entity;
 
 import com.sourceofmystery.SourceOfMystery;
 import com.sourceofmystery.network.BlackDragonPacket;
+import com.sourceofmystery.advancement.AdvancementHelper;
 import com.sourceofmystery.network.ModNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -103,7 +104,15 @@ public final class DragonSoulSpawnHandler {
         boss.setYBodyRot(s.yaw);
         boss.setYHeadRot(s.yaw);
         boss.finalizeSpawn(l,l.getCurrentDifficultyAt(boss.blockPosition()),MobSpawnType.EVENT,null,null);
-        if (l.addFreshEntity(boss)) { s.viewers.clear(); s.tick=-1; s.setDirty(); }
+        if (l.addFreshEntity(boss)) {
+            s.tick=-1;
+            s.setDirty();
+            for (ServerPlayer p:l.players()) {
+                if (s.viewers.contains(p.getUUID()) && onIsland(p) && !p.isSpectator())
+                    AdvancementHelper.grantAdvancement(p,"awaken_black_dragon");
+            }
+            s.viewers.clear();
+        }
     }
 
     private static boolean site(ServerLevel l,ServerPlayer p,State s) {
@@ -120,7 +129,21 @@ public final class DragonSoulSpawnHandler {
             double score=Math.abs(d.horizontalDistance()-46)+Math.abs(y-p.getY())*.5
                     +Math.abs(radius-30)*.33+(floor.is(Blocks.END_STONE)?0:48);
             if (score>=best) continue;
-            best=score;s.landing=pt;s.yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+            float yaw=(float)Math.toDegrees(Math.atan2(-d.x,d.z));
+            Vec3 sea=offshore(pt,yaw);
+            // Prefer a clear ascent lane in the gap between obsidian pillars.
+            // Only read loaded heightmaps, never request terrain for the cinematic.
+            Vec3 eye=p.getEyePosition(),target=sea.add(0,14,0);
+            for(int step=2;step<=72;step++){
+                Vec3 ray=eye.lerp(target,step/72.0);
+                int rx=(int)Math.floor(ray.x),rz=(int)Math.floor(ray.z);
+                if(!l.hasChunk(rx>>4,rz>>4))continue;
+                int top=l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,rx,rz);
+                if(step==72 && top>l.getMinBuildHeight()){score+=160;break;}
+                if(top>ray.y-1){score+=60;break;}
+            }
+            if(score>=best)continue;
+            best=score;s.landing=pt;s.yaw=yaw;
         }
         return best<Double.MAX_VALUE;
     }
